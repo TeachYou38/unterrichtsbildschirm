@@ -77,23 +77,23 @@ body.dragging iframe,body.drawing iframe{pointer-events:none}
 .bhint b{font-size:1.4rem;color:#b4b9c2;font-weight:650}
 
 /* ===== Leiste ===== */
-.dock{flex:none;align-self:center;display:flex;align-items:stretch;gap:.15rem;background:var(--panel);border:1px solid var(--line);border-radius:1.1rem;padding:.35rem .5rem;box-shadow:0 4px 18px rgb(0 0 0/.07);max-width:100%;overflow-x:auto}
-.dock button{border:0;background:transparent;border-radius:.8rem;display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.35rem .55rem;min-width:4.6rem;position:relative;color:var(--c,var(--muted))}
+.dock{flex:none;align-self:center;display:flex;align-items:stretch;gap:.15rem;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.2rem .45rem;box-shadow:0 4px 18px rgb(0 0 0/.07);max-width:100%;overflow-x:auto}
+.dock button{border:0;background:transparent;border-radius:.7rem;display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.25rem .5rem;min-width:min(4.4rem,70px);position:relative;color:var(--c,var(--muted))}
 .dock button:hover{background:var(--panel2)}
-.dock button svg{width:1.7rem;height:1.7rem}
-.dock button span{font-size:.72rem;color:var(--fg);font-weight:550}
-.dock button.on::after{content:"";position:absolute;bottom:.08rem;width:.35rem;height:.35rem;border-radius:50%;background:var(--c)}
+.dock button svg{width:min(1.45rem,24px);height:min(1.45rem,24px)}
+.dock button span{font-size:min(.68rem,11px);color:var(--fg);font-weight:550}
 .dock .sep{width:1px;background:var(--line);margin:.3rem .3rem;flex:none}
 .dock .dgrp{display:flex;align-items:stretch;gap:.15rem}
 .dock .dgrp[hidden]{display:none}
 .modesw{display:flex;flex-direction:column;gap:.2rem;justify-content:center;flex:none}
-.modesw button{min-width:0;width:2.3rem;height:2.1rem;padding:0;justify-content:center;color:var(--muted)}
-.modesw button svg{width:1.25rem;height:1.25rem}
+.modesw button{min-width:0;width:min(2.1rem,34px);height:min(1.75rem,28px);padding:0;justify-content:center;color:var(--muted)}
+.modesw button svg{width:min(1.1rem,18px)!important;height:min(1.1rem,18px)!important}
 .modesw button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
 .dock .tl[aria-pressed=true]{background:var(--panel2)}
-.cols{display:grid;grid-template-columns:repeat(6,1.35rem);grid-auto-rows:1.35rem;gap:.3rem;align-content:center;padding:0 .4rem}
-.cols button{min-width:0;width:1.35rem;height:1.35rem;padding:0;border-radius:50%;background:var(--x);border:2px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0/.15)}
+.cols{display:grid;grid-template-columns:repeat(6,min(1.3rem,21px));grid-auto-rows:min(1.3rem,21px);gap:.3rem;align-content:center;padding:0 .4rem}
+.cols button{min-width:0;width:min(1.3rem,21px);height:min(1.3rem,21px);padding:0;border-radius:50%;background:var(--x);border:2px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0/.15)}
 .cols button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--fg)}
+.dock .cols button{min-width:0!important;padding:0!important;border-radius:50%!important}
 .cols label{width:1.35rem;height:1.35rem;border-radius:50%;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);position:relative;cursor:pointer;box-shadow:0 0 0 1px rgb(0 0 0/.15)}
 .cols label input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .sizes{display:flex;align-items:center;gap:.2rem;padding:0 .3rem}
@@ -111,7 +111,7 @@ body.dragging iframe,body.drawing iframe{pointer-events:none}
 .dock .szbtn svg{width:2.4rem;height:1.5rem}
 .dock .cbtn{display:none}
 .dock .cbtn i{display:block;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--pc,#1d2330);box-shadow:0 0 0 2px #fff,0 0 0 3px rgb(0 0 0/.2)}
-@media (max-width:1300px){.dock button{min-width:2.9rem;padding:.45rem .45rem}.dock button span{display:none}.dock button svg{width:1.55rem;height:1.55rem}}
+@media (max-width:1300px){.modesw{flex-direction:row}.dock button{min-width:min(2.6rem,40px);padding:.35rem .4rem}.dock button span{display:none}.dock button svg{width:min(1.4rem,23px);height:min(1.4rem,23px)}}
 @media (max-width:1100px){#dCols{display:none}.dock .cbtn{display:flex;justify-content:center}}
 .fpop{flex-direction:column;width:16rem;gap:.45rem}
 .fpop .fl{display:flex;flex-direction:column;gap:.2rem}
@@ -323,7 +323,7 @@ dialog::backdrop{background:rgb(20 24 30/.5)}
 .io{display:flex;gap:.4rem;flex-wrap:wrap}
 .chips{display:flex;flex-wrap:wrap;gap:.4rem}
 .chips button[aria-pressed=true]{text-decoration:line-through;color:var(--faint);background:var(--panel2);border-style:dashed}
-@media (max-width:760px){.uhr span{display:none}.dock button{min-width:3.6rem}.dock button span{display:none}}
+@media (max-width:760px){.uhr span{display:none}.dock button{min-width:min(2.6rem,40px)}.dock button span{display:none}}
 :fullscreen .app{padding:.5rem}
 </style>
 </head>
