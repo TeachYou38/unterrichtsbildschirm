@@ -1,6 +1,6 @@
 // Unterrichtsbildschirm – Offline-Speicher. Bei Änderungen an den Dateien VERSION erhöhen.
-const VERSION = 'unterrichtsbildschirm-v2';
-const FILES = ['./', './index.html', './manifest.webmanifest', './qrcode.js', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+const VERSION = 'unterrichtsbildschirm-v3';
+const FILES = ['./', './index.html', './manifest.webmanifest', './qrcode.js', './pdfjs/pdf.min.mjs', './pdfjs/pdf.worker.min.mjs', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
