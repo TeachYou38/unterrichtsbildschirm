@@ -6,7 +6,7 @@ Tafelbildschirm für den Unterricht an der Louis-Lepoix-Schule. Läuft im Browse
 
 **Werkzeuge:** Tagesplan, Timer (ein Timer oder ein Stundenablauf), Stoppuhr, Lernziel, Hinweise, freier Text, Ampel, Arbeitsform, Buzzer (Applaus, Oh schade, Tusch, Richtig, Falsch, Trommelwirbel, Spannung, Gong – Tasten 1–8; Aufnahmen unter CC0, Quellen in `sounds/QUELLEN.md`), QR-Code, PDF (auch Bilder; per Drag & Drop oder über die Leiste) und YouTube-Video. Jedes Fenster lässt sich über ⛶ groß anzeigen.
 
-**Zeichnen:** Mit dem Schalter links in der Leiste wechselt man zwischen „Bedienen“ und „Zeichnen“ (Taste Z). Zur Auswahl stehen Stift, Textmarker, Linie, Rechteck, Kreis, Oval und Radierer, verschiedene Farben und Stärken sowie Rückgängig. Mit dem Apple Pencil zeichnet nur der Stift, die aufgelegte Hand wird ignoriert.
+**Zeichnen:** Mit dem Schalter links in der Leiste wechselt man zwischen „Bedienen“ und „Zeichnen“ (Taste Z). Zur Auswahl stehen Stift, Textmarker, Linie, Pfeil, Rechteck, Kreis, Oval und Radierer (Linien und Pfeile lassen sich am blauen Punkt in der Mitte zu einer Kurve biegen), verschiedene Farben und Stärken sowie Rückgängig. Mit dem Apple Pencil zeichnet nur der Stift, die aufgelegte Hand wird ignoriert.
 
 **Als PDF speichern:** Der Knopf „⤓ Als PDF“ oben rechts erzeugt eine PDF der Stunde. Seite 1 zeigt das Tafelbild, danach folgen Tagesplan, Texte und Links als gut lesbarer Text, am Ende alle hochgeladenen PDFs vollständig. In Chrome und Edge lassen sich Name und Speicherort direkt wählen, in anderen Browsern wird die Datei heruntergeladen.
 
