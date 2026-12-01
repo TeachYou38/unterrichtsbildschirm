@@ -174,6 +174,24 @@ svg.pie{--gap:#fff;width:100%;height:100%;display:block;user-select:none}
 .tset .seg button{padding:.2em .7em}
 .tset a{font-size:.72rem;color:var(--accent)}
 .w.max .tsets{display:none}
+.w.cfg .tbody{display:none}
+.w.cfg .tsets{flex:1;min-height:0;overflow:auto;border-top:0;padding-top:0}
+.tcol{display:flex;flex-direction:column;gap:.3rem}
+.ped{display:flex;flex-direction:column;gap:.25rem}
+.prow{display:grid;grid-template-columns:1.2rem minmax(0,1fr) auto auto;gap:.35rem;align-items:center;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:.5rem;padding:.2rem .35rem;font-size:.78rem}
+#tSetSingle .prow{grid-template-columns:1.2rem minmax(0,1fr) auto}
+.pdot{width:1.05rem;height:1.05rem;border-radius:50%;background:var(--c);position:relative;cursor:pointer;display:block}
+.pdot input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;padding:0;border:0}
+.prow input.pn{border:1px solid transparent;border-radius:.35rem;background:transparent;padding:.15em .35em;font-size:.8rem;font-weight:600;min-width:0}
+.prow input.pn:hover,.prow input.pn:focus{border-color:var(--line);background:var(--panel2)}
+.pdur{display:flex;align-items:center;background:var(--panel2);border-radius:999px;padding:1px}
+.pdur button{border:0;background:transparent;width:1.5rem;height:1.5rem;padding:0;font-size:.9rem;line-height:1}
+.pdur input{width:3.6em;text-align:center;border:0;background:transparent;font-weight:600;font-size:.78rem;padding:.1em 0;font-variant-numeric:tabular-nums}
+.ptools{display:flex}
+.ptools button{border:0;background:transparent;width:1.45rem;height:1.5rem;padding:0;color:var(--faint);font-size:.78rem;border-radius:.3rem}
+.ptools button:hover{background:var(--panel2);color:var(--fg)}
+.ptools button:disabled{opacity:.3}
+.clock.over{color:var(--bad)}
 #tCfg[aria-pressed=true]{background:var(--panel2)}
 
 /* Stoppuhr */
@@ -372,8 +390,8 @@ const T={
       <div class="tctl"><button class="primary" id="tGo" title="Start / Pause (Leertaste)">▶ Start</button><button id="tMinus" title="1 Minute weniger">−1</button><button id="tPlus" title="1 Minute mehr">+1</button><button id="tSkip" title="Nächste Phase">Weiter ⏭</button><button id="tReset" title="Zurücksetzen">↺</button><button class="icon" id="tCfg" title="Einstellungen" aria-label="Einstellungen" aria-pressed="false">⚙</button></div>
       <div class="tsets">
         <div class="tset"><div class="seg" role="group" aria-label="Timer-Modus"><button id="tmSingle">Ein Timer</button><button id="tmPlan">Stundenablauf</button></div></div>
-        <div class="tset" id="tSetSingle"></div>
-        <div class="tset" id="tSetPlan"><select id="tTpl" aria-label="Ablauf auswählen"></select><a href="../stundentimer/" target="_blank" rel="noopener" title="Eigene Abläufe im Stundentimer anlegen – sie erscheinen dann hier">Abläufe bearbeiten ↗</a></div>
+        <div class="tcol" id="tSetSingle"></div>
+        <div class="tcol" id="tSetPlan"></div>
         <div class="tset"><span class="hint" style="font-size:.72rem">Signalton</span><select id="snd" aria-label="Signalton"></select><button id="sndTest" title="Ton anhören">▶</button></div>
       </div>`,init:initTimer},
   sw:{t:'Stoppuhr',c:'var(--lo-o)',one:1,d:[70,66,24,31],
@@ -568,9 +586,9 @@ function drawPie(svg,phases,opt={}){
       out+=`<path d="${sector(a0,a1)}" fill="none" stroke="var(--gap)" stroke-width="5" stroke-linejoin="round"/>`;}
     const span=a1-a0;
     if(span>=22&&!opt.noLabels){const rr=span>300?RR*.55:RR*.62;const [lx,ly]=span>=359.9?[CX,CY+RR*.5]:pt((a0+a1)/2,rr);
-      const dn=el>=0&&el>=acc+p.sec;const chord=span>=180?RR*1.25:2*rr*Math.sin(span/2*Math.PI/180)*.8;let nm=p.name,fs=Math.min(22,chord/(nm.length*.57));
-      if(fs<12){fs=12;const n=Math.max(3,Math.floor(chord/(12*.57)));if(nm.length>n)nm=nm.slice(0,n-1)+'…';}
-      const f2=Math.min(19,Math.max(12,fs*.9));
+      const dn=el>=0&&el>=acc+p.sec;const chord=span>=180?RR*1.25:2*rr*Math.sin(span/2*Math.PI/180)*.8;let nm=p.name,fs=Math.min(22,chord/(nm.length*.62));
+      if(fs<11){fs=11;const n=Math.max(3,Math.floor(chord/(11*.62)));if(nm.length>n)nm=nm.slice(0,n-1)+'…';}
+      const f2=Math.min(19,Math.max(11,fs*.9));
       out+=`<text class="lbl${dn?' dn':''}" x="${lx}" y="${ly-3}" text-anchor="middle" style="font-size:${fs.toFixed(1)}px">${esc(nm)}</text><text class="lbl2${dn?' dn':''}" x="${lx}" y="${ly+f2+1}" text-anchor="middle" style="font-size:${f2.toFixed(1)}px">${fmtShort(p.sec)}</text>`;}
     acc+=p.sec;});
   if(el>=0){const a=Math.min(el,total)/total*360;const [x1,y1]=pt(a,RI);const [x2,y2]=pt(a,RR+8);
@@ -601,48 +619,84 @@ function beep(n=1,force){if(S.snd==='off'&&!force)return;const snd=SOUNDS[S.snd]
   try{const t0=AC.currentTime+.05;for(let k=0;k<n;k++)snd[1](t0+k*snd[2]);}catch(e){}}
 let R=null,raf=0,wake=null,lastSig='';const tnow=()=>performance.now();
 function curTpl(){const L=tpls();return L.find(t=>t.k===S.tm.tpl)||L[0];}
-function phases(){return S.tm.mode==='single'?[{name:'Timer',sec:S.tm.sec,color:'#378ADD'}]:curTpl().phases.map(p=>({...p}));}
+if(!Array.isArray(S.tm.phases)||!S.tm.phases.length)S.tm.phases=curTpl().phases.map(p=>({...p}));
+if(typeof S.tm.auto!=='boolean')S.tm.auto=true;
+function phases(){return S.tm.mode==='single'?[{name:S.tm.sname||'Timer',sec:S.tm.sec,color:S.tm.scolor||'#378ADD'}]:S.tm.phases.map(p=>({...p}));}
 const el=()=>R.base+(R.paused?0:(tnow()-R.t0)/1000);
-function tStart(){audio();R={P:phases(),idx:0,base:0,t0:tnow(),paused:false,finished:false};reqWake();loop();}
-function tReset(){cancelAnimationFrame(raf);R=null;relWake();drawT();}
+function tStart(){audio();R={P:phases(),idx:0,base:0,t0:tnow(),paused:false,finished:false,waiting:false,auto:S.tm.mode==='single'||S.tm.auto};reqWake();loop();}
+function tReset(){cancelAnimationFrame(raf);R=null;relWake();lastSig='';drawT();}
+function tNext(){if(!R||R.finished)return;if(R.idx<R.P.length-1){R.idx++;R.base=0;R.t0=tnow();R.waiting=false;}else{R.finished=true;R.waiting=false;relWake();}loop();}
 function loop(){cancelAnimationFrame(raf);if(R&&!R.finished&&!R.paused){const p=R.P[R.idx],e=el();
-    if(e>=p.sec){if(R.idx===R.P.length-1){beep(2);R.finished=true;relWake();}else{beep(1);const over=e-p.sec;R.idx++;R.base=over;R.t0=tnow();}}}
+    if(e>=p.sec){if(R.idx===R.P.length-1){beep(2);R.finished=true;relWake();}
+      else if(R.auto){beep(1);const over=e-p.sec;R.idx++;R.base=over;R.t0=tnow();}
+      else if(!R.waiting){beep(1);R.waiting=true;}}}
   drawT();if(R&&!R.finished&&!R.paused)raf=requestAnimationFrame(loop);}
 function drawT(){if(!$('tClock'))return;const single=S.tm.mode==='single';const P=R?R.P:phases();const idx=R?R.idx:0;const p=P[idx];const e=R?el():0;
   const total=P.reduce((a,x)=>a+x.sec,0);let before=0;for(let k=0;k<idx;k++)before+=P[k].sec;
   drawPie($('pie'),P,{elapsed:R?(R.finished?total:before+Math.min(e,p.sec)):-1,noLabels:single});
   const rem=R?(R.finished?0:p.sec-e):p.sec;const ck=$('tClock');
   if(R&&R.finished){ck.textContent='Fertig';ck.className='clock done';}
+  else if(R&&R.waiting){ck.textContent='+'+fmt(e-p.sec);ck.className='clock num over';}
   else{const t=fmt(Math.ceil(rem-1e-6));ck.textContent=t;ck.className='clock num'+(t.length>5?' long':'')+(R&&rem<=60?' soon':'')+(R&&R.paused?' paused':'');}
-  const sig=[single,R?R.idx:-1,R&&R.finished,R&&R.paused,P.map(x=>x.sec+x.name).join()].join('|');
+  const sig=[single,R?R.idx:-1,R&&R.finished,R&&R.paused,R&&R.waiting,P.map(x=>x.sec+x.name+x.color).join()].join('|');
   if(sig!==lastSig){lastSig=sig;
     const n=$('tName');n.style.setProperty('--c',p.color);
-    n.innerHTML=single||(R&&R.finished)?'':`<i></i>${esc(p.name)}`;
-    const nx=P[idx+1];$('tNext').innerHTML=single||(R&&R.finished)?'':nx?`Danach: <b>${esc(nx.name)}</b> · ${fmtShort(nx.sec)}`:'Letzte Phase';
+    n.innerHTML=(single&&!S.tm.sname)||(R&&R.finished)?'':`<i></i>${esc(p.name)}`;
+    const nx=P[idx+1];$('tNext').innerHTML=single||(R&&R.finished)?'':R&&R.waiting?'Zeit abgelaufen – „Weiter“ startet die nächste Phase':nx?`Danach: <b>${esc(nx.name)}</b> · ${fmtShort(nx.sec)}`:'Letzte Phase';
     $('tGo').textContent=!R?'▶ Start':R.finished?'↺ Neu':R.paused?'▶ Weiter':'❚❚ Pause';
-    $('tSkip').style.display=!single&&R&&!R.finished?'':'none';
+    $('tSkip').style.display=!single&&R&&!R.finished?'':'none';$('tSkip').classList.toggle('primary',!!(R&&R.waiting));
     $('tReset').style.display=R?'':'none';
     $('tmSingle').setAttribute('aria-pressed',single);$('tmPlan').setAttribute('aria-pressed',!single);
     $('tSetSingle').style.display=single?'':'none';$('tSetPlan').style.display=single?'none':'';
     const w=$('tClock').closest('.w');w&&w.classList.toggle('running',!!R&&!R.finished);}}
-function tGo(){if(!R)tStart();else if(R.finished)tReset();else if(R.paused){R.t0=tnow();R.paused=false;reqWake();loop();}else{R.base=el();R.paused=true;loop();}}
+function tGo(){if(!R)tStart();else if(R.finished)tReset();else if(R.waiting)tNext();else if(R.paused){R.t0=tnow();R.paused=false;reqWake();loop();}else{R.base=el();R.paused=true;loop();}}
 function tAdd(d){if(!R){if(S.tm.mode==='single'){S.tm.sec=Math.max(60,S.tm.sec+d*60);save();lastSig='';renderTSet();drawT();}return;}
-  if(R.finished)return;const p=R.P[R.idx];p.sec=Math.max(Math.ceil(el())+5,p.sec+d*60);loop();}
+  if(R.finished)return;const p=R.P[R.idx];
+  if(R.waiting&&d>0){R.base=el();p.sec=Math.ceil(R.base)+60;R.waiting=false;if(!R.paused)R.t0=tnow();loop();return;}
+  p.sec=Math.max(Math.ceil(el())+5,p.sec+d*60);loop();}
 function setTMode(m){if(S.tm.mode===m)return;if(R&&!R.finished&&!confirm('Laufenden Timer beenden?'))return;S.tm.mode=m;save();R=null;relWake();lastSig='';renderTSet();drawT();}
-function renderTSet(){if(!$('tSetSingle'))return;
-  $('tSetSingle').innerHTML=[1,2,3,5,10,15,20,30,45].map(m=>`<button data-q="${m}" ${S.tm.sec===m*60?'class="primary"':''}>${m}</button>`).join('')+`<input id="tOwn" placeholder="mm:ss" aria-label="Eigene Zeit (Minuten oder mm:ss)" title="Eigene Zeit: Minuten oder mm:ss, Enter">`;
-  const L=tpls();if(!L.some(t=>t.k===S.tm.tpl))S.tm.tpl=L[0].k;
-  const opt=t=>`<option value="${t.k}">${esc(t.name)} · ${fmtShort(t.phases.reduce((a,p)=>a+p.sec,0))}</option>`;
-  $('tTpl').innerHTML=`<optgroup label="Vorlagen">${L.filter(t=>!t.own).map(opt).join('')}</optgroup>`+(L.some(t=>t.own)?`<optgroup label="Eigene (aus dem Stundentimer)">${L.filter(t=>t.own).map(opt).join('')}</optgroup>`:'');
-  $('tTpl').value=S.tm.tpl;}
+const durBox=(sec,i)=>`<span class="pdur"><button data-a="m" data-i="${i}" aria-label="1 Minute weniger">−</button><input data-a="v" data-i="${i}" value="${fmt(sec)}" aria-label="Dauer (Minuten oder mm:ss)"><button data-a="p" data-i="${i}" aria-label="1 Minute mehr">+</button></span>`;
+const dotBox=(c,i)=>`<label class="pdot" style="--c:${c}" title="Farbe wählen"><input type="color" data-a="c" data-i="${i}" value="${/^#[0-9a-f]{6}$/i.test(c)?c:'#378add'}"></label>`;
+function renderTSet(){if(!$('tSetSingle'))return;const running=R&&!R.finished;
+  $('tSetSingle').innerHTML=`<div class="prow" style="--c:${S.tm.scolor||'#378ADD'}">${dotBox(S.tm.scolor||'#378ADD','s')}<input class="pn" data-a="n" data-i="s" value="${esc(S.tm.sname||'')}" placeholder="Bezeichnung (optional)">${durBox(S.tm.sec,'s')}</div>
+    <div class="tset">${[1,2,3,5,10,15,20,30,45].map(m=>`<button data-q="${m}" ${S.tm.sec===m*60?'class="primary"':''}>${m}</button>`).join('')}</div>`;
+  const L=tpls(),opt=t=>`<option value="${t.k}">${esc(t.name)} · ${fmtShort(t.phases.reduce((a,p)=>a+p.sec,0))}</option>`;
+  const P=S.tm.phases,tot=P.reduce((a,p)=>a+p.sec,0);
+  $('tSetPlan').innerHTML=`<div class="tset"><select data-a="tpl" aria-label="Vorlage laden"><option value="">Vorlage laden …</option><optgroup label="Vorlagen">${L.filter(t=>!t.own).map(opt).join('')}</optgroup>${L.some(t=>t.own)?`<optgroup label="Eigene Vorlagen">${L.filter(t=>t.own).map(opt).join('')}</optgroup>`:''}</select>
+      <div class="seg" role="group" aria-label="Am Ende einer Phase"><button data-a="auto" data-v="1" aria-pressed="${S.tm.auto}">automatisch weiter</button><button data-a="auto" data-v="0" aria-pressed="${!S.tm.auto}">auf Klick warten</button></div></div>
+    <div class="ped">${P.map((p,i)=>`<div class="prow" style="--c:${p.color}">${dotBox(p.color,i)}<input class="pn" data-a="n" data-i="${i}" value="${esc(p.name)}" aria-label="Name der Phase">${durBox(p.sec,i)}<span class="ptools"><button data-a="u" data-i="${i}" title="nach oben" ${i?'':'disabled'}>↑</button><button data-a="d" data-i="${i}" title="nach unten" ${i<P.length-1?'':'disabled'}>↓</button><button data-a="x" data-i="${i}" title="Phase löschen" ${P.length>1?'':'disabled'}>✕</button></span></div>`).join('')}</div>
+    <div class="tset" style="justify-content:space-between"><button data-a="add">+ Phase</button><span class="hint">${P.length} Phasen · gesamt <b>${fmtShort(tot)}</b>${running?' · Änderungen gelten beim nächsten Start':''}</span></div>
+    <div class="tset"><input data-a="tname" placeholder="Als eigene Vorlage speichern …" style="flex:1;width:auto;text-align:left"><button data-a="tsave">Speichern</button></div>`;}
+function tplSave(name){name=(name||'').trim()||S.topic.trim()||'Eigene Vorlage';let own=[];try{own=JSON.parse(localStorage.getItem(STT))||[];}catch(e){}if(!Array.isArray(own))own=[];
+  const t={name,auto:S.tm.auto,phases:S.tm.phases.map(p=>({...p,id:p.id||nid()}))};const i=own.findIndex(x=>x.name===name);
+  if(i>=0){if(!confirm(`Vorlage „${name}“ überschreiben?`))return false;own[i]=t;}else own.push(t);
+  try{localStorage.setItem(STT,JSON.stringify(own));}catch(e){}return true;}
 function initTimer(el){
   $('tCfg').onclick=()=>{const on=el.classList.toggle('cfg');$('tCfg').setAttribute('aria-pressed',on);};
-  $('tGo').onclick=tGo;$('tReset').onclick=tReset;$('tPlus').onclick=()=>tAdd(1);$('tMinus').onclick=()=>tAdd(-1);
-  $('tSkip').onclick=()=>{if(!R||R.finished)return;if(R.idx<R.P.length-1){R.idx++;R.base=0;R.t0=tnow();}else{R.finished=true;relWake();}loop();};
+  $('tGo').onclick=tGo;$('tReset').onclick=tReset;$('tPlus').onclick=()=>tAdd(1);$('tMinus').onclick=()=>tAdd(-1);$('tSkip').onclick=tNext;
   $('tmSingle').onclick=()=>setTMode('single');$('tmPlan').onclick=()=>setTMode('plan');
-  $('tSetSingle').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;R=null;relWake();S.tm.sec=+b.dataset.q*60;save();lastSig='';renderTSet();drawT();};
-  $('tSetSingle').addEventListener('keydown',e=>{if(e.target.id==='tOwn'&&e.key==='Enter'){const v=parse(e.target.value);if(v&&v>0){R=null;relWake();S.tm.sec=v;save();lastSig='';renderTSet();drawT();}}});
-  $('tTpl').onchange=e=>{R=null;relWake();S.tm.tpl=e.target.value;save();lastSig='';drawT();};
+  const box=el.querySelector('.tsets');
+  const get=i=>i==='s'?null:S.tm.phases[+i];
+  const changed=(full=true)=>{save();if(!R){lastSig='';drawT();}if(full)renderTSet();};
+  box.addEventListener('click',e=>{const b=e.target.closest('button[data-a],button[data-q]');if(!b)return;
+    if(b.dataset.q){R=null;relWake();S.tm.sec=+b.dataset.q*60;changed();return;}
+    const a=b.dataset.a,i=b.dataset.i,P=S.tm.phases;
+    if(a==='m'||a==='p'){const d=a==='m'?-60:60;if(i==='s')S.tm.sec=Math.max(15,S.tm.sec+d);else{const p=get(i);p.sec=Math.max(15,p.sec+d);}}
+    else if(a==='u'&&+i>0)[P[+i-1],P[+i]]=[P[+i],P[+i-1]];
+    else if(a==='d'&&+i<P.length-1)[P[+i+1],P[+i]]=[P[+i],P[+i+1]];
+    else if(a==='x'&&P.length>1)P.splice(+i,1);
+    else if(a==='add'){P.push({id:nid(),name:'Neue Phase',sec:300,color:COLORS[P.length%COLORS.length]});changed();const ins=box.querySelectorAll('.ped .pn');const l=ins[ins.length-1];l&&(l.focus(),l.select());return;}
+    else if(a==='auto'){S.tm.auto=b.dataset.v==='1';}
+    else if(a==='tsave'){const inp=box.querySelector('[data-a=tname]');if(tplSave(inp.value)){inp.value='';b.textContent='Gespeichert ✓';setTimeout(()=>renderTSet(),1200);}return;}
+    else return;
+    changed();});
+  box.addEventListener('input',e=>{const t=e.target,a=t.dataset.a,i=t.dataset.i;
+    if(a==='n'){if(i==='s')S.tm.sname=t.value;else get(i).name=t.value;changed(false);}
+    else if(a==='c'){if(i==='s')S.tm.scolor=t.value;else get(i).color=t.value;const row=t.closest('.prow');row.style.setProperty('--c',t.value);t.parentNode.style.setProperty('--c',t.value);changed(false);}});
+  box.addEventListener('change',e=>{const t=e.target,a=t.dataset.a,i=t.dataset.i;
+    if(a==='v'){const v=parse(t.value);if(v&&v>0){if(i==='s'){R=null;relWake();S.tm.sec=v;}else get(i).sec=v;}changed();}
+    else if(a==='tpl'&&t.value){const tp=tpls().find(x=>x.k===t.value);if(tp){S.tm.tpl=tp.k;S.tm.phases=tp.phases.map(p=>({...p}));if(typeof tp.auto==='boolean')S.tm.auto=tp.auto;changed();}}});
+  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){if(e.target.dataset.a==='tname')box.querySelector('[data-a=tsave]').click();else e.target.blur();}});
   $('snd').innerHTML='<option value="off">Kein Ton</option>'+Object.entries(SOUNDS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
   $('snd').value=S.snd;$('snd').onchange=e=>{S.snd=e.target.value;save();if(S.snd!=='off')beep(1);};
   $('sndTest').onclick=()=>beep(1,true);
