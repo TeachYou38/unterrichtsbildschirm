@@ -145,7 +145,7 @@ body.has-max #veil{display:block}
 .w.max .wbar{cursor:default}.w.max .wrs{display:none}
 .mx .i2{display:none}.w.max .mx .i1{display:none}.w.max .mx .i2{display:inline}
 
-/* Tagesplan */
+/* Checkliste */
 .plan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .pi{display:flex;align-items:center;gap:.6em;border-bottom:1px solid var(--line);padding:.3em 0;font-size:calc(clamp(.9rem,min(6.5cqw,6cqh),2.6rem) * var(--fs,1))}
 .plan{color:var(--tc,inherit)}.plan input{color:inherit}
@@ -324,7 +324,7 @@ dialog::backdrop{background:rgb(20 24 30/.5)}
     <div class="uhr"><b class="num" id="uhrT">--:--</b><span id="uhrD"></span></div>
     <div class="topbtns">
       <button class="primary" id="install" hidden>⤓ Als App installieren</button>
-      <button id="pdfOut" title="Diese Stunde als PDF speichern (Tafelbild, Texte, Tagesplan und alle hochgeladenen PDFs)">⤓ Als PDF</button>
+      <button id="pdfOut" title="Diese Stunde als PDF speichern (Tafelbild, Texte, Checkliste und alle hochgeladenen PDFs)">⤓ Als PDF</button>
       <button id="clearAll" title="Thema, Texte, Häkchen, Ampel und Arbeitsform zurücksetzen – die Fenster bleiben liegen">Neue Stunde</button>
       <button class="icon" id="full" title="Vollbild (F)" aria-label="Vollbild"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
@@ -342,7 +342,7 @@ dialog::backdrop{background:rgb(20 24 30/.5)}
 <dialog id="dNew" style="width:min(30rem,94vw)"><form method="dialog">
   <div class="dh"><h3>Neue Stunde</h3><button class="icon" value="" aria-label="Abbrechen">✕</button></div>
   <div class="db"><p style="margin:0">Was soll zurückgesetzt werden?</p>
-    <button class="primary" value="all" style="white-space:normal;text-align:left;border-radius:.7rem;padding:.7em 1em"><b>Leeres Blatt</b><br><span style="font-weight:400;font-size:.85em">Alle Fenster (auch PDFs), Zeichnung, Thema und Tagesplan werden entfernt.</span></button>
+    <button class="primary" value="all" style="white-space:normal;text-align:left;border-radius:.7rem;padding:.7em 1em"><b>Leeres Blatt</b><br><span style="font-weight:400;font-size:.85em">Alle Fenster (auch PDFs), Zeichnung, Thema und Checkliste werden entfernt.</span></button>
     <button value="content" style="text-align:left;border-radius:.7rem;padding:.7em 1em;white-space:normal"><b>Nur Inhalte zurücksetzen</b><br><span style="font-size:.85em;color:var(--muted)">Fenster bleiben liegen; Thema, Texte, Häkchen, Ampel, Arbeitsform, Zeichnung, Timer und Stoppuhr werden zurückgesetzt.</span></button>
     <button value="" style="border-radius:.7rem">Abbrechen</button></div>
 </form></dialog>
@@ -413,7 +413,7 @@ const MXB=`<button class="icon ghost mx" title="Groß anzeigen" aria-label="Gro�
 
 /* ---------- Fenster-Typen ---------- */
 const T={
-  plan:{t:'Tagesplan',c:'var(--lo-o)',one:1,d:[2,4,24,60],
+  plan:{t:'Checkliste',c:'var(--lo-o)',one:1,edit:1,d:[2,4,24,60],
     html:()=>`<ul class="plan" id="plan"></ul><button class="addbtn" id="planAdd">+ Punkt hinzufügen</button>`,init:initPlan},
   timer:{t:'Timer',c:'var(--lo-b)',one:1,d:[28,4,40,58],
     html:()=>`<div class="tbody"><div class="tring"><svg class="pie" id="pie" viewBox="0 0 400 400" aria-hidden="true"></svg></div>
@@ -454,12 +454,14 @@ const recOf=id=>S.W.find(w=>w.id===id);
 const elOf=id=>board.querySelector(`.w[data-id="${id}"]`);
 function place(el,r){el.style.left=r.x+'%';el.style.top=r.y+'%';el.style.width=r.w+'%';el.style.height=r.h+'%';el.style.zIndex=r.z||1;}
 function mount(r){const t=T[r.type];if(!t)return;const el=document.createElement('section');el.className='w';el.dataset.id=r.id;el.dataset.type=r.type;el.style.setProperty('--c',t.c);
-  const head=t.text?`<span class="dot"></span><input class="wtitle" value="${esc(r.title??t.t)}" aria-label="Überschrift">`:`<h2 title="${esc(t.title?t.title(r):t.t)}">${esc(t.title?t.title(r):t.t)}</h2>`;
+  const head=t.text||t.edit?`<span class="dot"></span><input class="wtitle" value="${esc(r.title??t.t)}" aria-label="Überschrift (antippen zum Ändern)" title="Antippen, um die Überschrift zu ändern">`:`<h2 title="${esc(t.title?t.title(r):t.t)}">${esc(t.title?t.title(r):t.t)}</h2>`;
   const body=t.text?`<textarea class="note" placeholder="${t.ph}" aria-label="${t.t}">${esc(r.text||'')}</textarea>`:t.html(r);
   el.innerHTML=`<div class="wbar"><span class="grip" aria-hidden="true">⋮⋮</span>${head}<span class="sp"></span><span class="wctl">${t.text||r.type==='plan'?'<button class="icon ghost wfont" data-act="font" title="Schrift, Größe und Farbe" aria-label="Schrift wählen">Aa</button>':''}${t.ctl?t.ctl(r):''}${MXB}<button class="icon ghost wx" title="Schließen" aria-label="Schließen">✕</button></span></div><div class="wb${t.flush?' flush':''}">${body}</div><div class="wrs" title="Größe ändern"></div>`;
   place(el,r);board.insertBefore(el,$('ink'));
+  const wt=el.querySelector('.wtitle');if(wt)wt.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();wt.blur();}});
   if(t.text){el.querySelector('.note').addEventListener('input',e=>{r.text=e.target.value;save();});el.querySelector('.wtitle').addEventListener('input',e=>{r.title=e.target.value;save();});}
   else t.init(el,r);
+  if(t.edit)el.querySelector('.wtitle').addEventListener('input',e=>{r.title=e.target.value;save();});
   applyFont(el,r);}
 function front(id){const r=recOf(id);if(!r)return;let mx=Math.max(0,...S.W.map(w=>w.z||0));
   if(mx>3000){[...S.W].sort((a,b)=>(a.z||0)-(b.z||0)).forEach((w,i)=>{w.z=i+1;const e=elOf(w.id);e&&place(e,w);});mx=S.W.length;}
@@ -525,7 +527,7 @@ board.addEventListener('click',e=>{const x=e.target.closest('.wx');if(x){const i
 function unmax(){board.querySelectorAll('.w.max').forEach(p=>p.classList.remove('max'));document.body.classList.remove('has-max');}
 $('veil').onclick=unmax;
 
-/* ---------- Schriften für Text-Fenster und Tagesplan ---------- */
+/* ---------- Schriften für Text-Fenster und Checkliste ---------- */
 const FONTS=[['std','Standard','var(--f)',1],['druck','Druckschrift','"Atkinson Hyperlegible",var(--f)',1],['schule','Schulschrift','Andika,var(--f)',1],
   ['hand','Handschrift','Caveat,cursive',1.3],['serif','Serifenschrift','Merriweather,Georgia,serif',.92],['mono','Schreibmaschine','"Courier Prime","Courier New",monospace',1]];
 const FSIZES=[['s','klein',.8],['m','mittel',1],['l','groß',1.3],['xl','sehr groß',1.7]];
@@ -566,7 +568,7 @@ function newLesson(all){
   S.topic='';S.ampel=null;S.wf=null;S.plan.forEach(p=>p.d=false);S.W.forEach(w=>{if(T[w.type].text)w.text='';});
   $('topic').value='';board.querySelectorAll('.note').forEach(n=>n.value='');renderPlan();renderAmpel();renderWf();save();}
 
-/* ---------- Tagesplan ---------- */
+/* ---------- Checkliste ---------- */
 const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 function renderPlan(){if(!$('plan'))return;$('plan').innerHTML=S.plan.map((it,i)=>`<li class="pi${it.d?' done':''}" data-i="${i}" style="--k:${LOGO[i%4]}"><button class="chk" data-a="t" aria-pressed="${it.d}" aria-label="erledigt">${CHK}</button><input data-a="e" value="${esc(it.t)}" placeholder="Punkt …" aria-label="Punkt ${i+1}"><button class="del" data-a="x" title="Punkt löschen" aria-label="Punkt löschen">✕</button></li>`).join('');}
 function focusItem(i,end){const el=$('plan').querySelectorAll('input')[i];if(el){el.focus();const n=end?el.value.length:0;el.setSelectionRange(n,n);}}
@@ -1043,7 +1045,7 @@ async function buildPdf(){const {PDFDocument,StandardFonts,rgb}=PDFLib;const doc
   items.filter(w=>w.type==='video').forEach(w=>{const v=ytParse(w.url);if(v)links.push(['Video',`https://www.youtube.com/watch?v=${v.id}${v.st?'&t='+v.st+'s':''}`]);});
   const pdfs=items.filter(w=>w.type==='pdf'&&w.fid);
   if(hasPlan||texts.length||extra.length||links.length||pdfs.length){np();
-    if(hasPlan){h2('Tagesplan',hex('#EF9F27'));
+    if(hasPlan){const pw=items.find(w=>w.type==='plan');h2((pw&&pw.title&&pw.title.trim())||'Checkliste',hex('#EF9F27'));
       for(const it of S.plan){if(!it.t.trim())continue;const lines=wrap(safe(F,it.t),F,12,P[0]-2*M-22);need(lines.length*17+4);
         p.drawRectangle({x:M+2,y:y-12,width:10,height:10,borderColor:GREY,borderWidth:1});
         if(it.d){p.drawLine({start:{x:M+4,y:y-7},end:{x:M+6.5,y:y-10},thickness:1.4,color:hex('#4b8a1c')});p.drawLine({start:{x:M+6.5,y:y-10},end:{x:M+11,y:y-3.5},thickness:1.4,color:hex('#4b8a1c')});}
