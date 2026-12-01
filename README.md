@@ -8,7 +8,7 @@ Tafelbildschirm für den Unterricht an der Louis-Lepoix-Schule. Läuft im Browse
 
 **Schriften:** In Textfenstern und im Checkliste öffnet „Aa“ (oben rechts im Fenster) die Auswahl: Standard, Druckschrift (Atkinson Hyperlegible), Schulschrift (Andika), Handschrift (Caveat), Serifenschrift (Merriweather), Schreibmaschine (Courier Prime) – dazu Größe, Fett und Farbe. Alle Schriften unter SIL Open Font License, Quellen in `fonts/QUELLEN.md`.
 
-**Zeichnen:** Mit dem Schalter links in der Leiste wechselt man zwischen „Bedienen“ und „Zeichnen“ (Taste Z). Zur Auswahl stehen Stift, Textmarker, Linie, Pfeil, Rechteck, Kreis, Oval und Radierer (Linien und Pfeile lassen sich am blauen Punkt in der Mitte zu einer Kurve biegen), verschiedene Farben und Stärken sowie Rückgängig. Mit dem Apple Pencil zeichnet nur der Stift, die aufgelegte Hand wird ignoriert.
+**Zeichnen:** Mit dem Schalter links in der Leiste wechselt man zwischen „Bedienen“ und „Zeichnen“ (Taste Z). Zur Auswahl stehen Stift, Textmarker, Linie, Pfeil, Rechteck, Kreis, Oval und Radierer (Linien und Pfeile lassen sich am blauen Punkt in der Mitte zu einer Kurve biegen; Formen antippen, um sie zu verschieben, an den eckigen Griffen zu vergrößern oder Farbe und Stärke zu ändern; Entf löscht die ausgewählte Form), verschiedene Farben und Stärken sowie Rückgängig. Mit dem Apple Pencil zeichnet nur der Stift, die aufgelegte Hand wird ignoriert.
 
 **Als PDF speichern:** Der Knopf „⤓ Als PDF“ oben rechts erzeugt eine PDF der Stunde. Seite 1 zeigt das Tafelbild, danach folgen Checkliste, Texte und Links als gut lesbarer Text, am Ende alle hochgeladenen PDFs vollständig. In Chrome und Edge lassen sich Name und Speicherort direkt wählen, in anderen Browsern wird die Datei heruntergeladen.
 
