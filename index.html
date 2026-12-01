@@ -159,7 +159,8 @@ body.has-max #veil{display:block}
 /* Checkliste */
 .plan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .pi{display:flex;align-items:center;gap:.6em;border-bottom:1px solid var(--line);padding:.3em 0;font-size:calc(clamp(.9rem,min(6.5cqw,6cqh),2.6rem) * var(--fs,1))}
-.plan{color:var(--tc,inherit)}.plan input{color:inherit}
+.plan{color:var(--tc,inherit)}.plan input{color:inherit;text-decoration:var(--td,none);text-underline-offset:.15em}
+.note{text-underline-offset:.15em}
 .pi .chk{flex:none;width:1.25em;height:1.25em;padding:0;border-radius:.3em;border:2px solid var(--k);background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:inherit}
 .pi .chk svg{width:.85em;height:.85em;opacity:0}
 .pi.done .chk{background:var(--k)}
@@ -548,11 +549,11 @@ const TCOLS=['#24272d','#E24B4A','#EF9F27','#639922','#378ADD','#8b6fc9'];
 function applyFont(el,r){const tgt=el.querySelector('.note')||el.querySelector('.plan');if(!tgt)return;
   const f=FONTS.find(x=>x[0]===r.font)||FONTS[0],z=FSIZES.find(x=>x[0]===r.fsz)||FSIZES[1];
   tgt.style.fontFamily=f[2];tgt.style.setProperty('--fs',(f[3]*z[2]).toFixed(3));tgt.style.fontWeight=r.bold?'700':'';
-  tgt.style.color=r.col||'';tgt.style.setProperty('--tc',r.col||'inherit');}
+  tgt.style.color=r.col||'';tgt.style.setProperty('--td',r.ul?'underline':'none');if(tgt.tagName==='TEXTAREA')tgt.style.textDecoration=r.ul?'underline':'';tgt.style.setProperty('--tc',r.col||'inherit');}
 let fontTarget=null;
 function renderFontPop(){const t=fontTarget;if(!t)return;const r=t.r;
   $('fontPop').innerHTML=`<div class="fl">${FONTS.map(([k,l,ff,sc])=>`<button data-f="${k}" aria-pressed="${(r.font||'std')===k}" style="font-family:${ff.replace(/"/g,"'")};font-size:${(1.05*sc).toFixed(2)}rem">${l}<small>${k==='std'?'Systemschrift':''}</small></button>`).join('')}</div>
-    <div class="row2"><div class="seg" role="group" aria-label="Schriftgröße">${FSIZES.map(([k,l])=>`<button data-z="${k}" aria-pressed="${(r.fsz||'m')===k}" title="${l}">${{s:'S',m:'M',l:'L',xl:'XL'}[k]}</button>`).join('')}</div><button class="bt" data-b="1" aria-pressed="${!!r.bold}" title="Fett">B</button></div>
+    <div class="row2"><div class="seg" role="group" aria-label="Schriftgröße">${FSIZES.map(([k,l])=>`<button data-z="${k}" aria-pressed="${(r.fsz||'m')===k}" title="${l}">${{s:'S',m:'M',l:'L',xl:'XL'}[k]}</button>`).join('')}</div><button class="bt" data-b="1" aria-pressed="${!!r.bold}" title="Fett">B</button><button class="bt" data-u="1" aria-pressed="${!!r.ul}" title="Unterstrichen" style="text-decoration:underline">U</button></div>
     <div class="tc">${TCOLS.map(c=>`<button data-c="${c}" style="--x:${c}" aria-pressed="${(r.col||TCOLS[0])===c}" aria-label="Textfarbe ${c}"></button>`).join('')}</div>`;}
 function openFontPop(btn,el,r){const p=$('fontPop');if(p.classList.contains('on')&&fontTarget&&fontTarget.r===r){p.classList.remove('on');return;}
   fontTarget={el,r};renderFontPop();p.classList.add('on');const b=btn.getBoundingClientRect();
@@ -560,7 +561,7 @@ function openFontPop(btn,el,r){const p=$('fontPop');if(p.classList.contains('on'
   p.style.left=x+'px';p.style.top=y+'px';}
 $('fontPop').onclick=e=>{const t=fontTarget;if(!t)return;const r=t.r,b=e.target.closest('button');if(!b)return;
   if(b.dataset.f)r.font=b.dataset.f==='std'?undefined:b.dataset.f;else if(b.dataset.z)r.fsz=b.dataset.z==='m'?undefined:b.dataset.z;
-  else if(b.dataset.b)r.bold=!r.bold||undefined;else if(b.dataset.c)r.col=b.dataset.c===TCOLS[0]?undefined:b.dataset.c;
+  else if(b.dataset.b)r.bold=!r.bold||undefined;else if(b.dataset.u)r.ul=!r.ul||undefined;else if(b.dataset.c)r.col=b.dataset.c===TCOLS[0]?undefined:b.dataset.c;
   applyFont(t.el,r);renderFontPop();save();};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#fontPop,.wfont'))$('fontPop').classList.remove('on');});
 
