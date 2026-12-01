@@ -8,10 +8,12 @@ Tafelbildschirm für den Unterricht an der Louis-Lepoix-Schule. Läuft im Browse
 
 **Zeichnen:** Mit dem Schalter links in der Leiste wechselt man zwischen „Bedienen“ und „Zeichnen“ (Taste Z). Zur Auswahl stehen Stift, Textmarker, Linie, Rechteck und Radierer, verschiedene Farben und Stärken sowie Rückgängig. Mit dem Apple Pencil zeichnet nur der Stift, die aufgelegte Hand wird ignoriert.
 
+**Als PDF speichern:** Der Knopf „⤓ Als PDF“ oben rechts erzeugt eine PDF der Stunde. Seite 1 zeigt das Tafelbild, danach folgen Tagesplan, Texte und Links als gut lesbarer Text, am Ende alle hochgeladenen PDFs vollständig. In Chrome und Edge lassen sich Name und Speicherort direkt wählen, in anderen Browsern wird die Datei heruntergeladen.
+
 **Hintergrund:** Weiß, Punkte, Kariert oder Liniert.
 
 **Datenschutz:** Die Klassenlisten, PDFs, Zeichnungen und alle Eingaben werden nur lokal im Browser gespeichert. Es gibt keinen Server, kein Konto und kein Tracking. Videos werden über youtube-nocookie.com eingebettet.
 
 **Tasten:** Leertaste startet oder pausiert den Timer, Z wechselt zum Zeichnen, Strg+Z macht im Zeichenmodus rückgängig, ←/→ oder Bild auf/ab blättern in der PDF (auch mit Presenter), F schaltet den Vollbildmodus um, Esc schließt die Großansicht.
 
-Bibliotheken: qrcode-generator von Kazuhiko Arase (MIT-Lizenz), pdf.js von Mozilla (Apache-2.0, Ordner `pdfjs/`).
+Bibliotheken: qrcode-generator von Kazuhiko Arase (MIT-Lizenz), pdf.js von Mozilla (Apache-2.0, Ordner `pdfjs/`), pdf-lib (MIT) und html-to-image (MIT) im Ordner `lib/`.

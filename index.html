@@ -198,12 +198,15 @@ svg.pie{--gap:#fff;width:100%;height:100%;display:block;user-select:none}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vform{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;padding:1rem;text-align:center}
 .vform .trow{width:100%;max-width:30rem}
+.vph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;background:#1d2330;color:#fff;font-size:1.2rem;text-align:center;padding:1rem}
+.vph span{font-size:.85rem;opacity:.8}
+body.snap .w{box-shadow:none}
 
 /* Ampel */
 .ampw{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:.3rem}
 .amp{flex:1;min-height:0;width:100%;display:block}
-.amp circle{cursor:pointer;fill:color-mix(in srgb,var(--x) 22%,#2d3139);transition:fill .2s}
-.amp circle[aria-pressed=true]{fill:var(--x);filter:drop-shadow(0 0 3px var(--x))}
+.amp circle{cursor:pointer;transition:fill .2s}
+.amp circle[aria-pressed=true]{filter:drop-shadow(0 0 3px var(--x))}
 .amplbl{flex:none;font-weight:750;font-size:clamp(.8rem,min(13cqw,8cqh),3rem);line-height:1.1;color:var(--x);text-align:center}
 .amplbl:empty::before{content:"antippen";color:var(--faint);font-weight:500;font-size:.8rem}
 
@@ -268,11 +271,12 @@ dialog::backdrop{background:rgb(20 24 30/.5)}
 <body>
 <div class="app">
   <header class="top">
-    <img class="slogo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIoAAACLCAYAAAC+2wHBAAADxklEQVR42u3dvW8TSQCG8Xd2dh07OSdWiAkogYCACCROEFFBE4pcrr+OSPwPgBCCu4YGShpqRIOUCiqQgJ5DiA+BlCII8XFBx0GKAyckdnY9OxQopEEIicTxiOfXuRvvPprx2vKM8d4LrTd194V/+mBGJjJtO0ZrjZz73EfMLVsfzbSptJG19Ri37a1q6sm0SqaiiFu2Xkxbj87lTjP/vP7ymhkFX192IqusJpVMRTayhIJvx7KMpQffhVBAKCAUEAoIBYQCQgEIBYSCVbRqX+H7Zv2gm7n+t6/PBvHGTfcO2cHfjDGWCloZipqLh7NnV+Q/TAfxxu3guOzAWLv/iMvSA0IBoYBQAEIBoYBQQCggFBAKCAUgFBAKCAWEAkIBoYBQAEIBoYBQQCggFBAKCAUglDblf9K/lLaIKW9X1DP8Yxfa54o27F/X99HT94sGd1VljCGUtWAHxpT8emx1ru46/kF9aM9mM7R7EzPK2k0pRiYKfx/lKDIK6R/yQV/xpmscWEz/PxHKeDsLvRdiW3z4efWb/0N+4XdCaYF/Pzx6cOf5Rbm8GcB24bFGh09NDFRGjCT5xs2reeNGMM8TQYeSubpq9Tfy3gUQSkHOLa18nvbzUj4bzPLD4zHHsBAKCAWEAkIBoYBQAEIBoeCnDoWT3xX4V/jJK9u7T3mhZw37yxWVh7hrQYfSUZ5MRs68Wvs5MLnLbQs4FGOMFJe4iXxGAaEAhAJCAaGAUEAoIBQQCkAoIBQQCggFhAJCAaEAhAJCAaGAUEAoIBQQCkAoIBQQCggFhCIOMhHHsLTfNileldKW+eH+8XII47UmVqnQO7/82sS7pI6xYDYnNj7gjWlCHPvy+TyhjT3oUNDCpef1x+zm+yUXzHEgm7vi89Vi/Jck5Y2Fcffu5a1gLnb/1glT7J6UpLm0eWQhS8eDmVHO3p/1117Wgin79EifjuysGEnKXjz2c5eOyy/V23+Zj6zKR8+rY++okaQ7b976e2/fKQrlqLiPmVMtzYMJJXUrS6V3mfLFmpQ2Ani+tFK2cgxLmjulec7jMcT3KCAUgFBAKCAUEAoIBYQCQgEIBYQCQgGhgFBAKCAUgFBAKCAUEAoIBYQCQgEIBYQCQgGhgFBAKCAUgFBAKCAUEAoIBYQCQgEIBYSCloTCTvj4HnE5saoWrWwgW213xiuToLGJbLlP3mVtP25jEynp+PK6EFl1JbEihXHdzWw9OzeX5hOhlF0tRn92F+JJSfJp44B7/9/lYKbvno0no2LXbUlazLLRunOHQhn7J09R4/8J8tXOAAAAAElFTkSuQmCC" alt="Logo Louis-Lepoix-Schule">
+    <img class="slogo" id="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIoAAACLCAYAAAC+2wHBAAADxklEQVR42u3dvW8TSQCG8Xd2dh07OSdWiAkogYCACCROEFFBE4pcrr+OSPwPgBCCu4YGShpqRIOUCiqQgJ5DiA+BlCII8XFBx0GKAyckdnY9OxQopEEIicTxiOfXuRvvPprx2vKM8d4LrTd194V/+mBGJjJtO0ZrjZz73EfMLVsfzbSptJG19Ri37a1q6sm0SqaiiFu2Xkxbj87lTjP/vP7ymhkFX192IqusJpVMRTayhIJvx7KMpQffhVBAKCAUEAoIBYQCQgEIBYSCVbRqX+H7Zv2gm7n+t6/PBvHGTfcO2cHfjDGWCloZipqLh7NnV+Q/TAfxxu3guOzAWLv/iMvSA0IBoYBQAEIBoYBQQCggFBAKCAUgFBAKCAWEAkIBoYBQAEIBoYBQQCggFBAKCAUglDblf9K/lLaIKW9X1DP8Yxfa54o27F/X99HT94sGd1VljCGUtWAHxpT8emx1ru46/kF9aM9mM7R7EzPK2k0pRiYKfx/lKDIK6R/yQV/xpmscWEz/PxHKeDsLvRdiW3z4efWb/0N+4XdCaYF/Pzx6cOf5Rbm8GcB24bFGh09NDFRGjCT5xs2reeNGMM8TQYeSubpq9Tfy3gUQSkHOLa18nvbzUj4bzPLD4zHHsBAKCAWEAkIBoYBQAEIBoeCnDoWT3xX4V/jJK9u7T3mhZw37yxWVh7hrQYfSUZ5MRs68Wvs5MLnLbQs4FGOMFJe4iXxGAaEAhAJCAaGAUEAoIBQQCkAoIBQQCggFhAJCAaEAhAJCAaGAUEAoIBQQCkAoIBQQCggFhCIOMhHHsLTfNileldKW+eH+8XII47UmVqnQO7/82sS7pI6xYDYnNj7gjWlCHPvy+TyhjT3oUNDCpef1x+zm+yUXzHEgm7vi89Vi/Jck5Y2Fcffu5a1gLnb/1glT7J6UpLm0eWQhS8eDmVHO3p/1117Wgin79EifjuysGEnKXjz2c5eOyy/V23+Zj6zKR8+rY++okaQ7b976e2/fKQrlqLiPmVMtzYMJJXUrS6V3mfLFmpQ2Ani+tFK2cgxLmjulec7jMcT3KCAUgFBAKCAUEAoIBYQCQgEIBYQCQgGhgFBAKCAUgFBAKCAUEAoIBYQCQgEIBYQCQgGhgFBAKCAUgFBAKCAUEAoIBYQCQgEIBYSCloTCTvj4HnE5saoWrWwgW213xiuToLGJbLlP3mVtP25jEynp+PK6EFl1JbEihXHdzWw9OzeX5hOhlF0tRn92F+JJSfJp44B7/9/lYKbvno0no2LXbUlazLLRunOHQhn7J09R4/8J8tXOAAAAAElFTkSuQmCC" alt="Logo Louis-Lepoix-Schule">
     <input class="title" id="topic" aria-label="Thema der Stunde" placeholder="Thema der Stunde …">
     <div class="uhr"><b class="num" id="uhrT">--:--</b><span id="uhrD"></span></div>
     <div class="topbtns">
       <button class="primary" id="install" hidden>⤓ Als App installieren</button>
+      <button id="pdfOut" title="Diese Stunde als PDF speichern (Tafelbild, Texte, Tagesplan und alle hochgeladenen PDFs)">⤓ Als PDF</button>
       <button id="clearAll" title="Thema, Texte, Häkchen, Ampel und Arbeitsform zurücksetzen – die Fenster bleiben liegen">Neue Stunde</button>
       <button class="icon" id="full" title="Vollbild (F)" aria-label="Vollbild"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
@@ -510,9 +514,10 @@ function initPlan(){const P=$('plan');
   renderPlan();}
 
 /* ---------- Ampel ---------- */
-const AMP=[['r','var(--lo-r)','Ruhe'],['y','var(--lo-o)','Flüstern'],['g','var(--lo-g)','Sprechen erlaubt']];
+const AMP=[['r','#E24B4A','Ruhe'],['y','#EF9F27','Flüstern'],['g','#639922','Sprechen erlaubt']];
+const ampOff=c=>{const a=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),b=[45,49,57];return 'rgb('+a.map((v,i)=>Math.round(v*.22+b[i]*.78)).join(',')+')';};
 function renderAmpel(){if(!$('amp'))return;
-  $('amp').innerHTML='<rect x="1" y="1" width="38" height="98" rx="9" fill="#2d3139"/>'+AMP.map(([k,c,l],i)=>`<circle cx="20" cy="${19+i*31}" r="12.5" style="--x:${c}" data-k="${k}" role="button" tabindex="0" aria-pressed="${S.ampel===k}" aria-label="${l}"><title>${l}</title></circle>`).join('');
+  $('amp').innerHTML='<rect x="1" y="1" width="38" height="98" rx="9" fill="#2d3139"/>'+AMP.map(([k,c,l],i)=>`<circle cx="20" cy="${19+i*31}" r="12.5" fill="${S.ampel===k?c:ampOff(c)}" style="--x:${c}" data-k="${k}" role="button" tabindex="0" aria-pressed="${S.ampel===k}" aria-label="${l}"><title>${l}</title></circle>`).join('');
   const a=AMP.find(x=>x[0]===S.ampel);$('ampLbl').textContent=a?a[2]:'';$('ampLbl').style.setProperty('--x',a?a[1]:'inherit');}
 function initAmpel(){const A=$('amp');
   A.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;S.ampel=S.ampel===b.dataset.k?null:b.dataset.k;renderAmpel();save();});
@@ -876,6 +881,98 @@ function initVideo(el,r){const v=el.querySelector('.vid');
   el._show=show;show();}
 T.video.act=(a,el,r)=>{if(a==='vlink'){r.url='';save();el._show();const i=el.querySelector('.vform input');i&&i.focus();}
   else if(a==='vopen'){const y=ytParse(r.url);if(y)window.open(`https://www.youtube.com/watch?v=${y.id}${y.st?'&t='+y.st+'s':''}`,'_blank','noopener');}};
+
+/* ---------- Als PDF speichern ---------- */
+const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+let libsP=null;
+const loadExportLibs=()=>libsP||(libsP=Promise.all([window.PDFLib||loadScript('lib/pdf-lib.min.js'),window.htmlToImage||loadScript('lib/html-to-image.js')]).catch(e=>{libsP=null;throw e;}));
+const pdfName=()=>`${today()} ${(S.topic||'Unterricht').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'Unterricht'}.pdf`;
+const byPos=(a,b)=>(a.y-b.y)||(a.x-b.x);
+async function snapBoard(){const tmp=[];
+  board.querySelectorAll('.w[data-type=video]').forEach(w=>{const r=recOf(w.dataset.id),y=ytParse(r&&r.url);if(!y)return;
+    const d=document.createElement('div');d.className='vph';d.innerHTML=`<b>▶ YouTube-Video</b><span>youtube.com/watch?v=${y.id}</span>`;w.querySelector('.vid').appendChild(d);tmp.push(d);});
+  document.body.classList.add('snap');
+  try{const opt={quality:.92,pixelRatio:2,backgroundColor:'#ffffff',
+      filter:n=>!(n.tagName==='IFRAME'||(n.classList&&(n.classList.contains('wrs')||n.classList.contains('wctl')||n.classList.contains('bhint'))))};
+    await htmlToImage.toJpeg(board,opt);/* erster Durchlauf lädt Bilder (v. a. Safari) */
+    return await htmlToImage.toJpeg(board,opt);}
+  finally{tmp.forEach(d=>d.remove());document.body.classList.remove('snap');}}
+async function buildPdf(){const {PDFDocument,StandardFonts,rgb}=PDFLib;const doc=await PDFDocument.create();
+  doc.setTitle(S.topic||'Unterricht');doc.setCreator('Unterrichtsbildschirm – Louis-Lepoix-Schule');
+  const F=await doc.embedFont(StandardFonts.Helvetica),FB=await doc.embedFont(StandardFonts.HelveticaBold);
+  const logo=await doc.embedPng(await (await fetch($('logo').src)).arrayBuffer());
+  const hex=c=>{const m=/^#?([0-9a-f]{6})$/i.exec(c);const n=m?parseInt(m[1],16):0;return rgb((n>>16&255)/255,(n>>8&255)/255,(n&255)/255);};
+  const GREY=hex('#5c6270'),FG=hex('#24272d'),LINE=hex('#e2e5ea'),STRIPE=['#EF9F27','#E24B4A','#639922','#378ADD'].map(hex);
+  const cache=new Map();const SUB={'\n':'\n','−':'-','…':'...','→':'->','✓':'x',' ':' '};
+  const safe=(f,t)=>{let o='';for(const ch of String(t??'')){const k=(f===FB?'b':'r')+ch;let v=cache.get(k);
+      if(v===undefined){try{f.encodeText(ch);v=ch;}catch(e){v=SUB[ch]??'';}cache.set(k,v);}o+=v;}return o;};
+  const dstr=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const M=36,own=[];
+  const head=p=>{const {width:pw,height:ph}=p.getSize();const lh=26;p.drawImage(logo,{x:M,y:ph-M-lh,width:logo.width*lh/logo.height,height:lh});
+    const tx=M+logo.width*lh/logo.height+10,dt=safe(F,dstr),dw=F.widthOfTextAtSize(dt,9);
+    let tt=safe(FB,S.topic||'Unterricht');while(tt.length>3&&FB.widthOfTextAtSize(tt,15)>pw-tx-dw-M-16)tt=tt.slice(0,-2);
+    p.drawText(tt,{x:tx,y:ph-M-18,size:15,font:FB,color:FG});p.drawText(dt,{x:pw-M-dw,y:ph-M-16,size:9,font:F,color:GREY});
+    const sw=(pw-2*M)/4;STRIPE.forEach((c,i)=>p.drawRectangle({x:M+i*sw,y:ph-M-36,width:sw,height:2.5,color:c}));
+    own.push(p);return ph-M-56;};
+  /* Seite 1: das Blatt */
+  const L=[841.89,595.28];let p=doc.addPage(L);let top=head(p);
+  try{const jpg=await doc.embedJpg(await (await fetch(await snapBoard())).arrayBuffer());
+    const aw=L[0]-2*M,ah=top-M+8,sc=Math.min(aw/jpg.width,ah/jpg.height),w=jpg.width*sc,h=jpg.height*sc;
+    p.drawImage(jpg,{x:(L[0]-w)/2,y:top-h,width:w,height:h});p.drawRectangle({x:(L[0]-w)/2,y:top-h,width:w,height:h,borderColor:LINE,borderWidth:.8});}
+  catch(e){console.warn(e);p.drawText('Das Tafelbild konnte in diesem Browser nicht als Bild erfasst werden.',{x:M,y:top-20,size:11,font:F,color:GREY});}
+  /* Textseiten */
+  const P=[595.28,841.89];let y=0;
+  const np=()=>{p=doc.addPage(P);y=head(p);};
+  const need=h=>{if(y-h<M+20)np();};
+  const wrap=(t,f,s,maxW)=>{const out=[];for(const par of String(t).split('\n')){let line='';
+      for(const w of par.split(/(\s+)/)){if(!w)continue;const tryL=line+w;if(f.widthOfTextAtSize(tryL,s)<=maxW||!line.trim()){
+          if(f.widthOfTextAtSize(tryL,s)>maxW&&!line.trim()){let cut=w;while(cut.length>1&&f.widthOfTextAtSize(cut,s)>maxW)cut=cut.slice(0,-1);out.push(cut);line=w.slice(cut.length);}else line=tryL;}
+        else{out.push(line.trimEnd());line=w.trimStart();}}
+      out.push(line.trimEnd());}return out;};
+  const para=(t,{f=F,s=11,x=M,c=FG,gap=4}={})=>{const lines=wrap(safe(f,t),f,s,P[0]-M-x);for(const l of lines){need(s*1.4);p.drawText(l,{x,y:y-s,size:s,font:f,color:c});y-=s*1.4;}y-=gap;};
+  const h2=(t,col)=>{need(40);y-=8;p.drawCircle({x:M+4,y:y-6,size:3.5,color:col});p.drawText(safe(FB,t).toUpperCase(),{x:M+13,y:y-10,size:10,font:FB,color:GREY});y-=22;};
+  const items=[...S.W].sort(byPos);
+  const hasPlan=items.some(w=>w.type==='plan')&&S.plan.some(i=>i.t.trim());
+  const texts=items.filter(w=>T[w.type]&&T[w.type].text&&(w.text||'').trim());
+  const extra=[];const wfI=WF.find(x=>x[0]===S.wf),amI=AMP.find(x=>x[0]===S.ampel);
+  if(items.some(w=>w.type==='wf')&&wfI)extra.push('Arbeitsform: '+wfI[1].replace('&shy;',''));
+  if(items.some(w=>w.type==='ampel')&&amI)extra.push('Ampel: '+amI[2]);
+  const links=[];if(items.some(w=>w.type==='qr')&&S.qr.trim())links.push(['QR-Code',S.qr.trim()]);
+  items.filter(w=>w.type==='video').forEach(w=>{const v=ytParse(w.url);if(v)links.push(['Video',`https://www.youtube.com/watch?v=${v.id}${v.st?'&t='+v.st+'s':''}`]);});
+  const pdfs=items.filter(w=>w.type==='pdf'&&w.fid);
+  if(hasPlan||texts.length||extra.length||links.length||pdfs.length){np();
+    if(hasPlan){h2('Tagesplan',hex('#EF9F27'));
+      for(const it of S.plan){if(!it.t.trim())continue;const lines=wrap(safe(F,it.t),F,12,P[0]-2*M-22);need(lines.length*17+4);
+        p.drawRectangle({x:M+2,y:y-12,width:10,height:10,borderColor:GREY,borderWidth:1});
+        if(it.d){p.drawLine({start:{x:M+4,y:y-7},end:{x:M+6.5,y:y-10},thickness:1.4,color:hex('#4b8a1c')});p.drawLine({start:{x:M+6.5,y:y-10},end:{x:M+11,y:y-3.5},thickness:1.4,color:hex('#4b8a1c')});}
+        lines.forEach((l,k)=>{p.drawText(l,{x:M+20,y:y-11-k*17,size:12,font:F,color:it.d?GREY:FG});});y-=lines.length*17+5;}
+      y-=6;}
+    for(const w of texts){const t=T[w.type];h2(w.title??t.t,hex(t.c.includes('lo-g')?'#639922':t.c.includes('lo-r')?'#E24B4A':t.c.includes('lo-o')?'#EF9F27':'#378ADD'));para(w.text.trim(),{s:12,gap:8});}
+    if(extra.length){h2('Unterrichtsorganisation',hex('#639922'));extra.forEach(t=>para(t,{s:11,gap:2}));y-=6;}
+    if(links.length){h2('Links',hex('#378ADD'));links.forEach(([k,u])=>{para(`${k}: ${u}`,{s:10.5,gap:2,c:hex('#2a74c9')});});y-=6;}
+    if(pdfs.length){h2('Anhang',hex('#E24B4A'));pdfs.forEach(w=>para(`${w.name||'PDF'}.pdf`,{s:10.5,gap:2}));}}
+  /* Seitenzahlen auf den eigenen Seiten */
+  own.forEach((pg,i)=>{const t=`Seite ${i+1} von ${own.length}`,{width:pw}=pg.getSize();pg.drawText(t,{x:pw-M-F.widthOfTextAtSize(t,8),y:M-14,size:8,font:F,color:GREY});});
+  /* Hochgeladene PDFs vollständig anhängen */
+  for(const w of pdfs){const blob=await IDB.get('files',w.fid).catch(()=>null);if(!blob)continue;const bytes=new Uint8Array(await blob.arrayBuffer());
+    try{const src=await PDFDocument.load(bytes,{ignoreEncryption:true});const cp=await doc.copyPages(src,src.getPageIndices());cp.forEach(x=>doc.addPage(x));}
+    catch(e){console.warn('Fallback als Bild',e);try{const lib=await loadPdfLib();const d=await lib.getDocument({data:bytes}).promise;
+        for(let i=1;i<=d.numPages;i++){const pg=await d.getPage(i),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+          await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const im=await doc.embedJpg(await (await fetch(c.toDataURL('image/jpeg',.9))).arrayBuffer());
+          const v1=pg.getViewport({scale:1}),np2=doc.addPage([v1.width,v1.height]);np2.drawImage(im,{x:0,y:0,width:v1.width,height:v1.height});}
+        d.destroy();}catch(e2){console.warn(e2);}}}
+  return await doc.save();}
+async function exportPdf(){const btn=$('pdfOut');if(btn.disabled)return;let handle=null,name=null;
+  if(window.showSaveFilePicker){try{handle=await showSaveFilePicker({suggestedName:pdfName(),types:[{description:'PDF-Dokument',accept:{'application/pdf':['.pdf']}}]});}
+    catch(e){if(e.name==='AbortError')return;handle=null;}}
+  if(!handle){name=prompt('Dateiname für die PDF:',pdfName());if(name===null)return;name=name.trim()||pdfName();if(!/\.pdf$/i.test(name))name+='.pdf';}
+  btn.disabled=true;const old=btn.innerHTML;btn.textContent='PDF wird erstellt …';
+  try{setMode(false);unmax();closeOv();await loadExportLibs();const blob=new Blob([await buildPdf()],{type:'application/pdf'});
+    if(handle){const wr=await handle.createWritable();await wr.write(blob);await wr.close();}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);}}
+  catch(e){console.error(e);alert('Die PDF konnte nicht erstellt werden.');}
+  finally{btn.disabled=false;btn.innerHTML=old;}}
+$('pdfOut').onclick=exportPdf;
 
 /* ---------- Tastatur ---------- */
 document.addEventListener('keydown',e=>{
