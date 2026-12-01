@@ -317,6 +317,13 @@ dialog::backdrop{background:rgb(20 24 30/.5)}
 </div>
 
 <div id="veil"></div>
+<dialog id="dNew" style="width:min(30rem,94vw)"><form method="dialog">
+  <div class="dh"><h3>Neue Stunde</h3><button class="icon" value="" aria-label="Abbrechen">✕</button></div>
+  <div class="db"><p style="margin:0">Was soll zurückgesetzt werden?</p>
+    <button class="primary" value="all" style="white-space:normal;text-align:left;border-radius:.7rem;padding:.7em 1em"><b>Leeres Blatt</b><br><span style="font-weight:400;font-size:.85em">Alle Fenster (auch PDFs), Zeichnung, Thema und Tagesplan werden entfernt.</span></button>
+    <button value="content" style="text-align:left;border-radius:.7rem;padding:.7em 1em;white-space:normal"><b>Nur Inhalte zurücksetzen</b><br><span style="font-size:.85em;color:var(--muted)">Fenster bleiben liegen; Thema, Texte, Häkchen, Ampel, Arbeitsform, Zeichnung, Timer und Stoppuhr werden zurückgesetzt.</span></button>
+    <button value="" style="border-radius:.7rem">Abbrechen</button></div>
+</form></dialog>
 <div class="pop" id="bgPop" role="dialog" aria-label="Hintergrund wählen"></div>
 <input type="file" id="fileIn" accept="application/pdf,image/*" multiple hidden>
 <div class="ov" id="ov"><div class="ovbox"><div class="ovhead"><h3 id="ovT"></h3><span id="ovBtns"></span><button class="icon" id="ovX" aria-label="Schließen" title="Schließen (Esc)">✕</button></div><div id="ovc"></div></div></div>
@@ -500,10 +507,15 @@ function uhr(){const d=new Date();$('uhrT').textContent=d.toLocaleTimeString('de
 uhr();setInterval(uhr,1000);
 function toggleFull(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(e){}}
 $('full').onclick=toggleFull;
-$('clearAll').onclick=()=>{if(!confirm('Neue Stunde beginnen?\nThema, Texte in den Textfenstern, Häkchen, Ampel, Arbeitsform und die Zeichnung werden zurückgesetzt. Die Fenster bleiben liegen.'))return;
+$('clearAll').onclick=()=>$('dNew').showModal();
+$('dNew').addEventListener('close',()=>{const v=$('dNew').returnValue;$('dNew').returnValue='';if(v==='all')newLesson(true);else if(v==='content')newLesson(false);});
+function newLesson(all){
   if(INK.length){INK=[];UNDO=[];inkBase();inkRender();saveInk();}
+  if(R)tReset();bzStop();S.sw={base:0,t0:0,run:false,laps:[]};unmax();closeOv();
+  if(all){[...S.W].forEach(w=>removeW(w.id));S.plan=[{id:nid(),t:'Einstieg',d:false},{id:nid(),t:'Arbeitsphase',d:false},{id:nid(),t:'Besprechung',d:false}];}
+  renderSw();
   S.topic='';S.ampel=null;S.wf=null;S.plan.forEach(p=>p.d=false);S.W.forEach(w=>{if(T[w.type].text)w.text='';});
-  $('topic').value='';board.querySelectorAll('.note').forEach(n=>n.value='');renderPlan();renderAmpel();renderWf();save();};
+  $('topic').value='';board.querySelectorAll('.note').forEach(n=>n.value='');renderPlan();renderAmpel();renderWf();save();}
 
 /* ---------- Tagesplan ---------- */
 const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
@@ -861,7 +873,7 @@ function initVideo(el,r){const v=el.querySelector('.vid');
 T.video.act=(a,el,r)=>{if(a==='vlink'){r.url='';save();el._show();const i=el.querySelector('.vform input');i&&i.focus();}
   else if(a==='vopen'){const y=ytParse(r.url);if(y)window.open(`https://www.youtube.com/watch?v=${y.id}${y.st?'&t='+y.st+'s':''}`,'_blank','noopener');}};
 
-/* ---------- Buzzer (Töne werden im Browser erzeugt, keine Dateien) ---------- */
+/* ---------- Buzzer (Aufnahmen CC0 aus sounds/, Ersatz: im Browser erzeugt) ---------- */
 let BZ=null;
 function bzOut(){audio();if(!AC)return null;if(!BZ){BZ=AC.createGain();BZ.gain.value=.9;BZ.connect(AC.destination);}return BZ;}
 function bzStop(){if(BZ){try{BZ.gain.setValueAtTime(0,AC.currentTime);BZ.disconnect();}catch(e){}BZ=null;}}
@@ -895,9 +907,13 @@ const BUZZ=[
   ['gong','Gong','🔔',out=>{const t=AC.currentTime+.03;[[1,.35,5],[2.02,.18,3.5],[2.74,.12,3],[3.76,.08,2.2],[5.4,.05,1.6]].forEach(([m,v,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=98*m;
         g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.05);});}],
 ];
-function bzPlay(k){const out=bzOut();if(!out)return;const b=BUZZ.find(x=>x[0]===k);if(!b)return;try{b[3](out);}catch(e){console.warn(e);}
+const BZBUF={};
+function bzLoad(k){return BZBUF[k]||(BZBUF[k]=fetch('sounds/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(ab=>new Promise((res,rej)=>AC.decodeAudioData(ab,res,rej))).catch(e=>{delete BZBUF[k];throw e;}));}
+function bzPlay(k){const out=bzOut();if(!out)return;const b=BUZZ.find(x=>x[0]===k);if(!b)return;
+  bzLoad(k).then(buf=>{const s=AC.createBufferSource();s.buffer=buf;s.connect(out);s.start();})
+    .catch(()=>{try{b[3](out);}catch(e){console.warn(e);}});/* Ersatz: im Browser erzeugter Ton */
   const el=board.querySelector(`.bz [data-bz="${k}"]`);if(el){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');}}
-function initBuzz(el){const g=el.querySelector('.bz');g.innerHTML=BUZZ.map(([k,l,e],i)=>`<button data-bz="${k}" style="--k:${['#378ADD','#E24B4A','#EF9F27','#639922','#E24B4A','#EF9F27','#378ADD','#639922'][i]}" title="${l} (Taste ${i+1})"><i>${e}</i><span>${l}</span></button>`).join('');
+function initBuzz(el){audio();if(AC)BUZZ.forEach(b=>bzLoad(b[0]).catch(()=>{}));const g=el.querySelector('.bz');g.innerHTML=BUZZ.map(([k,l,e],i)=>`<button data-bz="${k}" style="--k:${['#378ADD','#E24B4A','#EF9F27','#639922','#E24B4A','#EF9F27','#378ADD','#639922'][i]}" title="${l} (Taste ${i+1})"><i>${e}</i><span>${l}</span></button>`).join('');
   g.onclick=e=>{const b=e.target.closest('[data-bz]');if(b)bzPlay(b.dataset.bz);};}
 T.buzz.act=a=>{if(a==='bzstop')bzStop();};
 
