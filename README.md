@@ -4,15 +4,15 @@ Tafelbildschirm für den Unterricht an der Louis-Lepoix-Schule. Läuft im Browse
 
 **Aufbau:** Oben stehen Schullogo, Thema der Stunde, Uhrzeit und Datum. Darunter liegt ein weißes Blatt. Über die Leiste unten lassen sich Fenster einfügen, die man frei verschieben und an der unteren rechten Ecke vergrößern kann. Die Anordnung wird automatisch gespeichert.
 
-**Werkzeuge:** Tagesplan, Timer (ein Timer oder ein Stundenablauf), Stoppuhr, Lernziel, Hinweise, freier Text, Ampel, Arbeitsform, Zufallsname, Gruppen, QR-Code, PDF (auch Bilder; per Drag & Drop oder über die Leiste) und YouTube-Video. Jedes Fenster lässt sich über ⛶ groß anzeigen.
+**Werkzeuge:** Tagesplan, Timer (ein Timer oder ein Stundenablauf), Stoppuhr, Lernziel, Hinweise, freier Text, Ampel, Arbeitsform, QR-Code, PDF (auch Bilder; per Drag & Drop oder über die Leiste) und YouTube-Video. Jedes Fenster lässt sich über ⛶ groß anzeigen.
 
-**Zeichnen:** Mit dem Schalter links in der Leiste wechselt man zwischen „Bedienen“ und „Zeichnen“ (Taste Z). Zur Auswahl stehen Stift, Textmarker, Linie, Rechteck und Radierer, verschiedene Farben und Stärken sowie Rückgängig. Mit dem Apple Pencil zeichnet nur der Stift, die aufgelegte Hand wird ignoriert.
+**Zeichnen:** Mit dem Schalter links in der Leiste wechselt man zwischen „Bedienen“ und „Zeichnen“ (Taste Z). Zur Auswahl stehen Stift, Textmarker, Linie, Rechteck, Kreis, Oval und Radierer, verschiedene Farben und Stärken sowie Rückgängig. Mit dem Apple Pencil zeichnet nur der Stift, die aufgelegte Hand wird ignoriert.
 
 **Als PDF speichern:** Der Knopf „⤓ Als PDF“ oben rechts erzeugt eine PDF der Stunde. Seite 1 zeigt das Tafelbild, danach folgen Tagesplan, Texte und Links als gut lesbarer Text, am Ende alle hochgeladenen PDFs vollständig. In Chrome und Edge lassen sich Name und Speicherort direkt wählen, in anderen Browsern wird die Datei heruntergeladen.
 
 **Hintergrund:** Weiß, Punkte, Kariert oder Liniert.
 
-**Datenschutz:** Die Klassenlisten, PDFs, Zeichnungen und alle Eingaben werden nur lokal im Browser gespeichert. Es gibt keinen Server, kein Konto und kein Tracking. Videos werden über youtube-nocookie.com eingebettet.
+**Datenschutz:** Es werden keine Schülernamen erfasst. PDFs, Zeichnungen und alle Eingaben werden nur lokal im Browser gespeichert. Es gibt keinen Server, kein Konto und kein Tracking. Videos werden über youtube-nocookie.com eingebettet.
 
 **Tasten:** Leertaste startet oder pausiert den Timer, Z wechselt zum Zeichnen, Strg+Z macht im Zeichenmodus rückgängig, ←/→ oder Bild auf/ab blättern in der PDF (auch mit Presenter), F schaltet den Vollbildmodus um, Esc schließt die Großansicht.
 

@@ -61,7 +61,7 @@ input[type=text],input:not([type]){border:1px solid var(--line);border-radius:99
 #board.drop{outline:3px dashed var(--accent);outline-offset:-8px}
 #ink{position:absolute;inset:0;width:100%;height:100%;z-index:4000;pointer-events:none;touch-action:none}
 body.drawing #ink{pointer-events:auto;cursor:crosshair}
-body.drawing.er #ink{cursor:cell}
+body.drawing.er #ink{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg transform='rotate(-35 14 14)'%3E%3Crect x='6' y='8' width='16' height='12' rx='2.5' fill='%23f6c1c6' stroke='%2324272d' stroke-width='1.5'/%3E%3Crect x='6' y='8' width='6' height='12' rx='2' fill='%23ffffff' stroke='%2324272d' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E") 7 21,cell}
 body.dragging iframe,body.drawing iframe{pointer-events:none}
 .bhint{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;color:var(--faint);text-align:center;pointer-events:none;padding:1rem}
 .bhint b{font-size:1.4rem;color:#b4b9c2;font-weight:650}
@@ -295,24 +295,6 @@ dialog::backdrop{background:rgb(20 24 30/.5)}
 <input type="file" id="fileIn" accept="application/pdf,image/*" multiple hidden>
 <div class="ov" id="ov"><div class="ovbox"><div class="ovhead"><h3 id="ovT"></h3><span id="ovBtns"></span><button class="icon" id="ovX" aria-label="Schließen" title="Schließen (Esc)">✕</button></div><div id="ovc"></div></div></div>
 
-<dialog id="dCls">
-  <form method="dialog" class="dh"><h3>Klassenlisten</h3><button class="icon" aria-label="Schließen">✕</button></form>
-  <div class="db">
-    <div class="cgrid"><div class="clist" id="cList"></div><div class="cedit" id="cEdit"></div></div>
-    <div class="io"><button id="cNew">+ Neue Klasse</button><span style="flex:1"></span><button id="cExp">Exportieren</button><button id="cImp">Importieren</button><input type="file" id="cImpFile" accept=".json,application/json" hidden></div>
-    <p class="hint" style="margin:0">Datenschutz: Die Namen werden nur in diesem Browser auf diesem Gerät gespeichert und nicht übertragen. Vornamen oder Kürzel genügen. Zum Übertragen auf ein anderes Gerät „Exportieren“ und dort „Importieren“.</p>
-  </div>
-</dialog>
-
-<dialog id="dAbs">
-  <form method="dialog" class="dh"><h3 id="absT">Anwesenheit heute</h3><button class="icon" aria-label="Schließen">✕</button></form>
-  <div class="db">
-    <p class="hint" style="margin:0">Fehlende antippen – sie werden heute beim Ziehen und bei Gruppen nicht berücksichtigt.</p>
-    <div class="chips" id="absChips"></div>
-    <div class="io"><button id="absAll">Alle anwesend</button></div>
-  </div>
-</dialog>
-
 <script src="qrcode.js"></script>
 <script>
 (()=>{
@@ -326,16 +308,15 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
 /* ---------- Zustand ---------- */
 let S={topic:'',plan:[{id:nid(),t:'Einstieg',d:false},{id:nid(),t:'Arbeitsphase',d:false},{id:nid(),t:'Besprechung',d:false}],
-  ampel:null,wf:null,tm:{mode:'single',sec:600,tpl:'b0'},snd:'gong',cls:null,noRep:true,gMode:'n',gN:4,qr:'',W:null,z:1,bg:'white',sw:{base:0,t0:0,run:false,laps:[]},pen:{t:'pen',c:'#1d2330',s:1}};
-let C={list:[],abs:{}};
+  ampel:null,wf:null,tm:{mode:'single',sec:600,tpl:'b0'},snd:'gong',qr:'',W:null,z:1,bg:'white',sw:{base:0,t0:0,run:false,laps:[]},pen:{t:'pen',c:'#1d2330',s:1}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')S={...S,...s,tm:{...S.tm,...(s.tm||{})},sw:{...S.sw,...(s.sw||{})},pen:{...S.pen,...(s.pen||{})}};}catch(e){}
-try{const c=JSON.parse(localStorage.getItem(CKEY));if(c&&Array.isArray(c.list))C={list:c.list,abs:c.abs||{}};}catch(e){}
+try{localStorage.removeItem(CKEY);}catch(e){}/* Klassenlisten entfernt (Datenschutz) */
 if(!Array.isArray(S.W)){S.W=[];/* Übernahme aus Version 1 */
   if(S.ziel)S.W.push({id:nid(),type:'ziel',x:70,y:4,w:28,h:28,z:1,text:S.ziel});
   if(S.hint)S.W.push({id:nid(),type:'hinweis',x:70,y:35,w:28,h:28,z:1,text:S.hint});}
-delete S.ziel;delete S.hint;delete S.tool;
+delete S.ziel;delete S.hint;delete S.tool;delete S.cls;delete S.noRep;delete S.gMode;delete S.gN;
+S.W=S.W.filter(w=>w.type!=='rand'&&w.type!=='grp');
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
-const saveC=()=>{try{localStorage.setItem(CKEY,JSON.stringify(C));}catch(e){}};
 
 /* ---------- Symbole ---------- */
 const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -362,13 +343,14 @@ const I={
   hl:ic('<path d="M9 14l-3 3v3h3l3-3"/><path d="M9 14l6-10 5 3-6 10z"/><path d="M4 21h16" stroke-width="3" opacity=".45"/>'),
   line:ic('<path d="M5 19L19 5"/>'),
   rect:ic('<rect x="4" y="6" width="16" height="12" rx="1.5"/>'),
+  circle:ic('<circle cx="12" cy="12" r="8"/>'),
+  ellipse:ic('<ellipse cx="12" cy="12" rx="9.5" ry="6"/>'),
   eraser:ic('<path d="M16 3.5l4.5 4.5L11 17.5H6.5L3.5 14.5z"/><path d="M9 21h12M12 7.5l4.5 4.5"/>'),
   undo:ic('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),
   link:ic('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>'),
   ext:ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
 };
 const MXB=`<button class="icon ghost mx" title="Groß anzeigen" aria-label="Groß anzeigen"><svg class="i1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="i2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>`;
-const CLSROW=`<div class="trow cl"><select class="clsSel" aria-label="Klasse wählen"></select><button class="absBtn" title="Anwesenheit heute">👥 <span class="absCnt num">0</span></button><button class="icon clsBtn" title="Klassenlisten bearbeiten" aria-label="Klassenlisten bearbeiten">${I.cls}</button></div>`;
 
 /* ---------- Fenster-Typen ---------- */
 const T={
@@ -399,16 +381,10 @@ const T={
   ampel:{t:'Ampel',c:'var(--lo-r)',one:1,d:[27,65,11,32],
     html:()=>`<div class="ampw"><svg class="amp" id="amp" viewBox="0 0 40 100" role="group" aria-label="Ampel"></svg><div class="amplbl" id="ampLbl"></div></div>`,init:initAmpel},
   wf:{t:'Arbeitsform',c:'var(--lo-g)',one:1,d:[39,65,16,32],html:()=>`<div class="wf" id="wf" role="group" aria-label="Arbeitsform"></div>`,init:initWf},
-  rand:{t:'Zufallsname',c:'var(--lo-b)',one:1,d:[56,65,21,32],
-    html:()=>`${CLSROW}<div class="rname empty" id="rName"></div><div class="trow" style="justify-content:center"><button class="primary" id="rGo">🎲 Name ziehen</button><label class="chkl"><input type="checkbox" id="rNoRep"> ohne Wiederholung</label><span class="hint num" id="rLeft"></span></div>`,init:initRand},
-  grp:{t:'Gruppen',c:'var(--lo-o)',one:1,d:[78.5,65,19.5,32],
-    html:()=>`${CLSROW}<div class="seg" role="group"><button id="gModeN">Anzahl Gruppen</button><button id="gModeS">Personen/Gruppe</button></div>
-      <div class="trow" style="justify-content:center"><button class="icon" id="gMinus" aria-label="weniger">−</button><b class="num gn" id="gN">4</b><button class="icon" id="gPlus" aria-label="mehr">+</button><span class="hint" id="gInfo"></span></div>
-      <div class="trow" style="justify-content:center"><button class="primary" id="gGo">Gruppen bilden</button><button id="gLast" hidden>Letzte</button></div>`,init:initGrp},
   qr:{t:'QR-Code',c:'var(--lo-r)',one:1,d:[2,67,18,30],
     html:()=>`<div class="trow qin"><input id="qrIn" style="flex:1" placeholder="Link oder Text …" aria-label="Link oder Text für QR-Code"><button class="icon primary" id="qrGo" title="Groß zeigen" aria-label="Groß zeigen">⤢</button></div><div class="qrprev" id="qrPrev" title="Klicken zum Vergrößern"></div>`,init:initQr},
 };
-const DOCK=['plan','timer','sw','ziel','hinweis','text','ampel','wf','rand','grp','qr','pdf','video'];
+const DOCK=['plan','timer','sw','ziel','hinweis','text','ampel','wf','qr','pdf','video'];
 
 /* ---------- Blatt & Fenster ---------- */
 const board=$('board');
@@ -438,16 +414,16 @@ function updDock(){$('empty').style.display=S.W.length?'none':'';
   $('dock').querySelectorAll('[data-add]').forEach(b=>b.classList.toggle('on',S.W.some(w=>w.type===b.dataset.add)));}
 const COLS=['#1d2330','#E24B4A','#EF9F27','#f2c94c','#639922','#ffffff','#9aa1ab','#2ec4c4','#378ADD','#8b6fc9','#e8559a'];
 const SIZES=[1,2,4];
-const TOOLS=[['pen','Stift'],['hl','Textmarker'],['line','Linie'],['rect','Rechteck'],['eraser','Radierer']];
+const TOOLS=[['pen','Stift'],['hl','Textmarker'],['line','Linie'],['rect','Rechteck'],['circle','Kreis'],['ellipse','Oval'],['eraser','Radierer']];
+const SHAPES=['line','rect','circle','ellipse'];
 $('dock').innerHTML=`<div class="modesw" role="group" aria-label="Modus"><button id="mOp" title="Bedienen – Fenster verschieben und benutzen" aria-label="Bedienen">${I.cursor}</button><button id="mDraw" title="Zeichnen (Taste Z)" aria-label="Zeichnen">${I.draw}</button></div><span class="sep"></span>
   <div class="dgrp" id="dTools">${DOCK.map(k=>`<button data-add="${k}" style="--c:${T[k].c}" title="${T[k].t} einfügen">${I[k]}<span>${T[k].t}</span></button>`).join('')}
-    <span class="sep"></span><button id="dBg" style="--c:var(--muted)" title="Hintergrund wählen">${I.bg}<span>Hintergrund</span></button><button id="dCl" style="--c:var(--muted)" title="Klassenlisten bearbeiten">${I.cls}<span>Klassen</span></button><button id="dClr" style="--c:var(--muted)" title="Alle Fenster schließen">${I.clear}<span>Leeren</span></button></div>
+    <span class="sep"></span><button id="dBg" style="--c:var(--muted)" title="Hintergrund wählen">${I.bg}<span>Hintergrund</span></button><button id="dClr" style="--c:var(--muted)" title="Alle Fenster schließen">${I.clear}<span>Leeren</span></button></div>
   <div class="dgrp" id="dDraw" hidden>${TOOLS.map(([k,l])=>`<button class="tl" data-tool="${k}" style="--c:var(--fg)">${I[k]}<span>${l}</span></button>`).join('')}
     <span class="sep"></span><div class="cols" id="dCols">${COLS.map(c=>`<button data-col="${c}" style="--x:${c}" aria-label="Farbe ${c}"></button>`).join('')}<label title="Eigene Farbe"><input type="color" id="dColOwn" aria-label="Eigene Farbe"></label></div>
     <span class="sep"></span><div class="sizes" id="dSizes">${SIZES.map((s,i)=>`<button data-size="${s}" aria-label="Stärke ${i+1}"><i style="width:${4+i*4}px;height:${4+i*4}px"></i></button>`).join('')}</div>
     <span class="sep"></span><button id="dUndo" style="--c:var(--fg)" title="Rückgängig (Strg+Z)">${I.undo}<span>Rückgängig</span></button><button id="dInkClr" style="--c:var(--bad)" title="Ganze Zeichnung löschen">${I.clear}<span>Löschen</span></button></div>`;
 $('dTools').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;if(b.dataset.add==='pdf'){$('fileIn').click();return;}addW(b.dataset.add);};
-$('dCl').onclick=()=>openCls();
 $('dClr').onclick=()=>{if(!S.W.length||!confirm('Alle Fenster vom Blatt entfernen?\nTexte, PDFs und Bilder in den Fenstern gehen dabei verloren.'))return;[...S.W].forEach(w=>removeW(w.id));};
 
 /* Hintergrund */
@@ -660,43 +636,6 @@ async function reqWake(){try{if(!wake)wake=await navigator.wakeLock.request('scr
 function relWake(){try{wake&&wake.release();}catch(e){}wake=null;}
 document.addEventListener('visibilitychange',()=>{if(R&&!R.finished&&!R.paused&&document.visibilityState==='visible'){wake=null;reqWake();}});
 
-/* ---------- Klassen ---------- */
-const curC=()=>C.list.find(c=>c.id===S.cls)||null;
-const absentOf=c=>{const a=c&&C.abs[c.id];return a&&a.d===today()?a.n:[];};
-const present=()=>{const c=curC();if(!c)return[];const ab=absentOf(c);return c.names.filter(n=>!ab.includes(n));};
-function renderCls(){if(S.cls&&!curC())S.cls=null;if(!S.cls&&C.list.length)S.cls=C.list[0].id;const c=curC();
-  board.querySelectorAll('.clsSel').forEach(s=>{s.innerHTML=C.list.length?C.list.map(k=>`<option value="${k.id}">${esc(k.name)}</option>`).join(''):'<option value="">– keine Klasse –</option>';s.value=S.cls||'';});
-  board.querySelectorAll('.absCnt').forEach(s=>s.textContent=c?`${present().length}/${c.names.length}`:'0');
-  board.querySelectorAll('.absBtn').forEach(b=>b.disabled=!c);updLeft();updGInfo();}
-board.addEventListener('change',e=>{if(e.target.classList.contains('clsSel')){S.cls=e.target.value;save();renderCls();showName(null);}});
-board.addEventListener('click',e=>{if(e.target.closest('.clsBtn'))openCls();else if(e.target.closest('.absBtn'))openAbs();});
-
-/* Zufallsname */
-const pool={};let rolling=0;
-function showName(n,cls=''){const r=$('rName');if(!r)return;if(n===null){const c=curC();r.className='rname empty';r.textContent=c?(c.names.length?'Bereit – Name ziehen':'Diese Klasse hat noch keine Namen'):'Erst unter „Klassen“ eine Klasse anlegen';return;}r.className='rname'+(cls?' '+cls:'');r.textContent=n;}
-function updLeft(){if(!$('rLeft'))return;const c=curC();if(!c||!S.noRep){$('rLeft').textContent='';return;}const pr=present();const p=(pool[c.id]||pr).filter(n=>pr.includes(n));$('rLeft').textContent=`noch ${p.length}/${pr.length}`;}
-function initRand(){$('rNoRep').checked=S.noRep;$('rNoRep').onchange=e=>{S.noRep=e.target.checked;save();updLeft();};
-  $('rGo').onclick=()=>{const c=curC();if(!c){openCls();return;}const pr=present();if(!pr.length){showName(null);return;}
-    let pick;if(S.noRep){let p=(pool[c.id]||[]).filter(n=>pr.includes(n));if(!p.length)p=[...pr];pick=p[Math.floor(Math.random()*p.length)];pool[c.id]=p.filter(n=>n!==pick);}
-    else pick=pr[Math.floor(Math.random()*pr.length)];
-    clearTimeout(rolling);let k=0;const steps=14;
-    const roll=()=>{if(!$('rName'))return;if(k<steps){showName(pr[Math.floor(Math.random()*pr.length)],'rolling');k++;rolling=setTimeout(roll,40+k*k*1.6);}else{showName(pick);updLeft();}};roll();};
-  renderCls();showName(null);}
-
-/* Gruppen */
-let lastG=null;
-const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-const groupCount=n=>S.gMode==='n'?Math.min(S.gN,Math.max(1,n)):Math.max(1,Math.round(n/S.gN));
-function updGInfo(){if(!$('gN'))return;$('gModeN').setAttribute('aria-pressed',S.gMode==='n');$('gModeS').setAttribute('aria-pressed',S.gMode==='s');$('gN').textContent=S.gN;
-  const n=present().length;if(!n){$('gInfo').textContent='';return;}const g=groupCount(n);const lo=Math.floor(n/g),hi=Math.ceil(n/g);
-  $('gInfo').textContent=`→ ${g} × ${lo===hi?lo:lo+'–'+hi}`;$('gLast').hidden=!lastG;}
-function makeGroups(){const c=curC();if(!c){openCls();return;}const pr=shuffle(present());if(!pr.length)return;const g=groupCount(pr.length);
-  const G=Array.from({length:g},()=>[]);pr.forEach((n,i)=>G[i%g].push(n));lastG={c:c.name,G};updGInfo();showGroups();}
-function showGroups(){if(!lastG)return;openOv(`${lastG.c} · ${lastG.G.length} Gruppen`,`<div class="groups">${lastG.G.map((g,i)=>`<div class="grp" style="--c:${LOGO[i%4]}"><b>Gruppe ${i+1}</b><ul>${g.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`).join('')}</div>`,'<button data-ov="regroup">↻ Neu mischen</button>');}
-function initGrp(){$('gModeN').onclick=()=>{S.gMode='n';save();updGInfo();};$('gModeS').onclick=()=>{S.gMode='s';save();updGInfo();};
-  $('gPlus').onclick=()=>{S.gN=Math.min(30,S.gN+1);save();updGInfo();};$('gMinus').onclick=()=>{S.gN=Math.max(2,S.gN-1);save();updGInfo();};
-  $('gGo').onclick=makeGroups;$('gLast').onclick=showGroups;renderCls();}
-
 /* QR-Code */
 if(window.qrcode&&qrcode.stringToBytesFuncs&&qrcode.stringToBytesFuncs['UTF-8'])qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];
 function qrSvg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let d='';
@@ -712,41 +651,6 @@ function initQr(){$('qrIn').value=S.qr;$('qrIn').addEventListener('input',e=>{S.
 function openOv(title,html,btns=''){$('ovT').textContent=title;$('ovc').innerHTML=html;$('ovBtns').innerHTML=btns;$('ov').classList.add('on');}
 const closeOv=()=>$('ov').classList.remove('on');
 $('ovX').onclick=closeOv;$('ov').onclick=e=>{if(e.target===$('ov'))closeOv();};
-$('ovBtns').onclick=e=>{const b=e.target.closest('[data-ov]');if(b&&b.dataset.ov==='regroup')makeGroups();};
-
-/* Klassenlisten-Dialog */
-let editId=null;
-function openCls(){editId=S.cls||(C.list[0]&&C.list[0].id)||null;renderCDlg();$('dCls').showModal();}
-function renderCDlg(){
-  $('cList').innerHTML=C.list.map(c=>`<button data-id="${c.id}" aria-pressed="${c.id===editId}">${esc(c.name)}<span>${c.names.length}</span></button>`).join('')||'<p class="hint">Noch keine Klasse.</p>';
-  const c=C.list.find(x=>x.id===editId);
-  $('cEdit').innerHTML=c?`<input id="cName" value="${esc(c.name)}" aria-label="Name der Klasse" placeholder="z. B. 2BKI1">
-    <textarea id="cNames" placeholder="Ein Name pro Zeile" aria-label="Namen, einer pro Zeile">${esc(c.names.join('\n'))}</textarea>
-    <div class="io"><span class="hint" style="flex:1">Ein Name pro Zeile</span><button id="cDel" style="color:var(--bad)">Klasse löschen</button></div>`:'<p class="hint">Links eine Klasse wählen oder „+ Neue Klasse“ anlegen.</p>';}
-$('cList').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;editId=b.dataset.id;renderCDlg();};
-$('cNew').onclick=()=>{const c={id:'c'+nid(),name:'Neue Klasse',names:[]};C.list.push(c);editId=c.id;S.cls=c.id;saveC();save();renderCDlg();renderCls();const n=$('cName');n.focus();n.select();};
-$('cEdit').addEventListener('input',e=>{const c=C.list.find(x=>x.id===editId);if(!c)return;
-  if(e.target.id==='cName')c.name=e.target.value;
-  if(e.target.id==='cNames'){c.names=[...new Set(e.target.value.split('\n').map(s=>s.trim()).filter(Boolean))];delete pool[c.id];}
-  saveC();const b=$('cList').querySelector(`[data-id="${c.id}"]`);if(b)b.innerHTML=`${esc(c.name)}<span>${c.names.length}</span>`;renderCls();});
-$('cEdit').addEventListener('click',e=>{if(e.target.id!=='cDel')return;const i=C.list.findIndex(x=>x.id===editId);if(i<0)return;
-  if(!confirm(`Klasse „${C.list[i].name}“ mit allen Namen löschen?`))return;delete C.abs[C.list[i].id];C.list.splice(i,1);editId=C.list[0]?C.list[0].id:null;saveC();renderCDlg();renderCls();showName(null);});
-$('dCls').addEventListener('close',()=>{renderCls();showName(null);});
-$('cExp').onclick=()=>{const blob=new Blob([JSON.stringify({klassen:C.list.map(c=>({name:c.name,names:c.names}))},null,1)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='klassenlisten.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
-$('cImp').onclick=()=>$('cImpFile').click();
-$('cImpFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());const arr=Array.isArray(d)?d:d.klassen;if(!Array.isArray(arr))throw 0;
-  let n=0;for(const k of arr){if(!k||!k.name||!Array.isArray(k.names))continue;const names=[...new Set(k.names.map(s=>String(s).trim()).filter(Boolean))];
-    const ex=C.list.find(c=>c.name===k.name);if(ex)ex.names=names;else C.list.push({id:'c'+nid(),name:String(k.name),names});n++;}
-  saveC();if(!editId&&C.list[0])editId=C.list[0].id;renderCDlg();renderCls();alert(`${n} Klasse(n) importiert.`);}catch(err){alert('Datei konnte nicht gelesen werden.');}e.target.value='';};
-
-/* Anwesenheit */
-function renderAbs(){const c=curC();if(!c)return;const ab=absentOf(c);$('absT').textContent=`Anwesenheit heute · ${c.name}`;
-  $('absChips').innerHTML=c.names.map(n=>`<button data-n="${esc(n)}" aria-pressed="${ab.includes(n)}">${esc(n)}</button>`).join('')||'<p class="hint">Keine Namen hinterlegt.</p>';}
-function openAbs(){if(!curC())return;renderAbs();$('dAbs').showModal();}
-$('absChips').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const c=curC();let ab=[...absentOf(c)];const n=b.dataset.n;
-  ab=ab.includes(n)?ab.filter(x=>x!==n):[...ab,n];C.abs[c.id]={d:today(),n:ab};saveC();renderAbs();renderCls();};
-$('absAll').onclick=()=>{const c=curC();if(!c)return;delete C.abs[c.id];saveC();renderAbs();renderCls();};
 
 /* ---------- Speicher für Dateien und Zeichnung (IndexedDB, nur lokal) ---------- */
 const IDB=(()=>{let P=null;const db=()=>P||(P=new Promise((res,rej)=>{const q=indexedDB.open('ubs',1);
@@ -765,6 +669,8 @@ function strokeOn(ctx,s,W,H){const u=H/500,w=s.s*1.6*u;ctx.save();ctx.strokeStyl
   if(s.t==='hl'){ctx.globalAlpha=.32;ctx.lineWidth=w*5;ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)ctx.lineTo(P[i][0],P[i][1]);if(P.length===1)ctx.lineTo(P[0][0]+.1,P[0][1]);ctx.stroke();}
   else if(s.t==='line'){ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]);ctx.lineTo(P[1][0],P[1][1]);ctx.stroke();}
   else if(s.t==='rect'){ctx.lineWidth=w;ctx.strokeRect(Math.min(P[0][0],P[1][0]),Math.min(P[0][1],P[1][1]),Math.abs(P[1][0]-P[0][0]),Math.abs(P[1][1]-P[0][1]));}
+  else if(s.t==='circle'){ctx.lineWidth=w;ctx.beginPath();ctx.arc(P[0][0],P[0][1],Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1]),0,Math.PI*2);ctx.stroke();}
+  else if(s.t==='ellipse'){ctx.lineWidth=w;ctx.beginPath();ctx.ellipse((P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2,Math.abs(P[1][0]-P[0][0])/2,Math.abs(P[1][1]-P[0][1])/2,0,0,Math.PI*2);ctx.stroke();}
   else if(P.length===1){ctx.beginPath();ctx.arc(P[0][0],P[0][1],w/2,0,7);ctx.fill();}
   else{let px=P[0][0],py=P[0][1];
     for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;ctx.lineWidth=s.pr?w*(.35+1.3*(a[2]??.5)):w;ctx.beginPath();ctx.moveTo(px,py);ctx.quadraticCurveTo(a[0],a[1],mx,my);ctx.stroke();px=mx;py=my;}
@@ -777,6 +683,9 @@ function saveInk(){clearTimeout(inkTimer);inkTimer=setTimeout(()=>IDB.put('kv','
 const ptOf=e=>{const r=ink.getBoundingClientRect();return [+((e.clientX-r.left)/r.width).toFixed(4),+((e.clientY-r.top)/r.height).toFixed(4),+(e.pointerType==='pen'?(e.pressure||.5):.5).toFixed(2)];};
 function hit(s,x,y,rad){const W=BW(),H=BH();let P=s.p.map(q=>[q[0]*W,q[1]*H]);
   if(s.t==='rect'){const [a,b]=P;P=[[a[0],a[1]],[b[0],a[1]],[b[0],b[1]],[a[0],b[1]],[a[0],a[1]]];}
+  else if(s.t==='circle'||s.t==='ellipse'){const [a,b]=P;let cx,cy,rx,ry;
+    if(s.t==='circle'){cx=a[0];cy=a[1];rx=ry=Math.hypot(b[0]-a[0],b[1]-a[1]);}else{cx=(a[0]+b[0])/2;cy=(a[1]+b[1])/2;rx=Math.abs(b[0]-a[0])/2;ry=Math.abs(b[1]-a[1])/2;}
+    P=[];for(let k=0;k<=48;k++){const t=k/48*Math.PI*2;P.push([cx+rx*Math.cos(t),cy+ry*Math.sin(t)]);}}
   const R=rad+(s.t==='hl'?5:1)*s.s*1.6*H/500/2;
   if(P.length===1)return Math.hypot(P[0][0]-x,P[0][1]-y)<=R;
   for(let i=1;i<P.length;i++){const [x1,y1]=P[i-1],[x2,y2]=P[i],dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy;let t=L?((x-x1)*dx+(y-y1)*dy)/L:0;t=Math.max(0,Math.min(1,t));if(Math.hypot(x1+t*dx-x,y1+t*dy-y)<=R)return true;}
@@ -788,13 +697,13 @@ ink.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('dra
   if(e.pointerType==='pen')penSeen=true;else if(e.pointerType==='touch'&&penSeen)return;
   if(e.button>0)return;e.preventDefault();ink.setPointerCapture(e.pointerId);
   const t=S.pen.t;if(t==='eraser'){erasing=true;eraseAt(e);return;}
-  const p=ptOf(e);cur={t,c:S.pen.c,s:S.pen.s,pr:e.pointerType==='pen',p:t==='line'||t==='rect'?[p,p]:[p]};reqInk();});
+  const p=ptOf(e);cur={t,c:S.pen.c,s:S.pen.s,pr:e.pointerType==='pen',p:SHAPES.includes(t)?[p,p]:[p]};reqInk();});
 ink.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&penSeen)return;if(erasing){eraseAt(e);return;}if(!cur)return;
-  if(cur.t==='line'||cur.t==='rect')cur.p[1]=ptOf(e);
+  if(SHAPES.includes(cur.t))cur.p[1]=ptOf(e);
   else{const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const ev of (evs.length?evs:[e]))cur.p.push(ptOf(ev));}
   reqInk();});
 const inkEnd=()=>{erasing=false;if(!cur)return;const s=cur;cur=null;
-  if((s.t==='line'||s.t==='rect')&&Math.hypot(s.p[0][0]-s.p[1][0],s.p[0][1]-s.p[1][1])<.003){reqInk();return;}
+  if(SHAPES.includes(s.t)&&Math.hypot(s.p[0][0]-s.p[1][0],s.p[0][1]-s.p[1][1])<.003){reqInk();return;}
   INK.push(s);UNDO.push({add:s});inkBase();reqInk();saveInk();};
 ink.addEventListener('pointerup',inkEnd);ink.addEventListener('pointercancel',inkEnd);
 function inkUndo(){const a=UNDO.pop();if(!a)return;
