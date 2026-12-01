@@ -102,6 +102,17 @@ body.dragging iframe,body.drawing iframe{pointer-events:none}
 .sizes button[aria-pressed=true]{background:var(--panel2)}
 .pop{position:fixed;z-index:9000;background:var(--panel);border:1px solid var(--line);border-radius:1rem;box-shadow:0 10px 32px rgb(0 0 0/.16);padding:.7rem;display:none;gap:.5rem}
 .pop.on{display:flex}
+.szpop{flex-direction:column;width:15rem;gap:.3rem}
+.szprev{height:3.6rem;display:flex;align-items:center;justify-content:center;background:var(--panel2);border-radius:.6rem}
+.szprev svg{width:100%;height:100%}
+#szRange{width:100%;accent-color:var(--accent)}
+.szlbl{display:flex;justify-content:space-between;font-size:.72rem;color:var(--faint)}
+.colpop{width:auto}.colpop .cols{padding:0}
+.dock .szbtn svg{width:2.4rem;height:1.5rem}
+.dock .cbtn{display:none}
+.dock .cbtn i{display:block;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--pc,#1d2330);box-shadow:0 0 0 2px #fff,0 0 0 3px rgb(0 0 0/.2)}
+@media (max-width:1300px){.dock button{min-width:2.9rem;padding:.45rem .45rem}.dock button span{display:none}.dock button svg{width:1.55rem;height:1.55rem}}
+@media (max-width:1100px){#dCols{display:none}.dock .cbtn{display:flex;justify-content:center}}
 .fpop{flex-direction:column;width:16rem;gap:.45rem}
 .fpop .fl{display:flex;flex-direction:column;gap:.2rem}
 .fpop .fl button{flex-direction:row;justify-content:space-between;align-items:center;font-size:1.05rem;padding:.35rem .7rem;border-color:transparent;text-align:left}
@@ -348,6 +359,8 @@ dialog::backdrop{background:rgb(20 24 30/.5)}
 </form></dialog>
 <div class="pop" id="bgPop" role="dialog" aria-label="Hintergrund wählen"></div>
 <div class="pop fpop" id="fontPop" role="dialog" aria-label="Schrift wählen"></div>
+<div class="pop szpop" id="szPop" role="dialog" aria-label="Strichstärke"><div class="szprev"><svg viewBox="0 0 220 60" aria-hidden="true"><path id="szPrevP" d="M12 40C55 6 120 58 208 18" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><input type="range" id="szRange" min="0" max="100" step="1" aria-label="Strichstärke"><div class="szlbl"><span>fein</span><span>dick</span></div></div>
+<div class="pop colpop" id="colPop" role="dialog" aria-label="Farbe wählen"></div>
 <input type="file" id="fileIn" accept="application/pdf,image/*" multiple hidden>
 <div class="ov" id="ov"><div class="ovbox"><div class="ovhead"><h3 id="ovT"></h3><span id="ovBtns"></span><button class="icon" id="ovX" aria-label="Schließen" title="Schließen (Esc)">✕</button></div><div id="ovc"></div></div></div>
 
@@ -478,7 +491,6 @@ function removeW(id){const r=recOf(id);if(!r)return;if(r.type==='timer'&&R){tRes
 function updDock(){$('empty').style.display=S.W.length||(typeof INK!=='undefined'&&INK.length)?'none':'';
   $('dock').querySelectorAll('[data-add]').forEach(b=>b.classList.toggle('on',S.W.some(w=>w.type===b.dataset.add)));}
 const COLS=['#1d2330','#E24B4A','#EF9F27','#f2c94c','#639922','#ffffff','#9aa1ab','#2ec4c4','#378ADD','#8b6fc9','#e8559a'];
-const SIZES=[1,2,4];
 const TOOLS=[['pen','Stift'],['hl','Textmarker'],['line','Linie'],['arrow','Pfeil'],['rect','Rechteck'],['circle','Kreis'],['ellipse','Oval'],['eraser','Radierer']];
 const SHAPES=['line','arrow','rect','circle','ellipse'];const BEND=['line','arrow'];
 $('dock').innerHTML=`<div class="modesw" role="group" aria-label="Modus"><button id="mOp" title="Bedienen – Fenster verschieben und benutzen" aria-label="Bedienen">${I.cursor}</button><button id="mDraw" title="Zeichnen (Taste Z)" aria-label="Zeichnen">${I.draw}</button></div><span class="sep"></span>
@@ -486,7 +498,8 @@ $('dock').innerHTML=`<div class="modesw" role="group" aria-label="Modus"><button
     <span class="sep"></span><button id="dBg" style="--c:var(--muted)" title="Hintergrund wählen">${I.bg}<span>Hintergrund</span></button><button id="dClr" style="--c:var(--muted)" title="Alle Fenster schließen">${I.clear}<span>Leeren</span></button></div>
   <div class="dgrp" id="dDraw" hidden>${TOOLS.map(([k,l])=>`<button class="tl" data-tool="${k}" style="--c:var(--fg)">${I[k]}<span>${l}</span></button>`).join('')}
     <span class="sep"></span><div class="cols" id="dCols">${COLS.map(c=>`<button data-col="${c}" style="--x:${c}" aria-label="Farbe ${c}"></button>`).join('')}<label title="Eigene Farbe"><input type="color" id="dColOwn" aria-label="Eigene Farbe"></label></div>
-    <span class="sep"></span><div class="sizes" id="dSizes">${SIZES.map((s,i)=>`<button data-size="${s}" aria-label="Stärke ${i+1}"><i style="width:${4+i*4}px;height:${4+i*4}px"></i></button>`).join('')}</div>
+<button class="cbtn" id="dColBtn" title="Farbe wählen"><i></i><span>Farbe</span></button>
+    <span class="sep"></span><button class="szbtn" id="dSize" title="Strichstärke"><svg viewBox="0 0 44 24" aria-hidden="true"><path id="dSizeP" d="M5 15C14 4 28 21 39 9" fill="none" stroke-linecap="round"/></svg><span>Stärke</span></button>
     <span class="sep"></span><button id="dUndo" style="--c:var(--fg)" title="Rückgängig (Strg+Z)">${I.undo}<span>Rückgängig</span></button><button id="dInkClr" style="--c:var(--bad)" title="Ganze Zeichnung löschen">${I.clear}<span>Löschen</span></button></div>`;
 $('dTools').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;if(b.dataset.add==='pdf'){$('fileIn').click();return;}addW(b.dataset.add);};
 $('dClr').onclick=()=>{if(!S.W.length||!confirm('Alle Fenster vom Blatt entfernen?\nTexte, PDFs und Bilder in den Fenstern gehen dabei verloren.'))return;[...S.W].forEach(w=>removeW(w.id));};
@@ -859,6 +872,13 @@ function hit(s,x,y,rad){const W=BW(),H=BH();let P=s.p.map(q=>[q[0]*W,q[1]*H]);
 function eraseAt(e){const r=ink.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,del=[];
   INK.forEach((s,i)=>{if(hit(s,x,y,BH()/500*7))del.push([i,s]);});if(!del.length)return;
   for(let k=del.length-1;k>=0;k--){if(del[k][1]===sel)sel=null;INK.splice(del[k][0],1);}UNDO.push({del});inkBase();reqInk();saveInk();}
+function straightenHl(s){if(s.p.length<3)return;const W=BW(),H=BH(),P=s.p.map(q=>[q[0]*W,q[1]*H]),a=P[0],b=P[P.length-1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<25)return;
+  let dmax=0;for(const p of P){const d=Math.abs((b[0]-a[0])*(a[1]-p[1])-(a[0]-p[0])*(b[1]-a[1]))/L;if(d>dmax)dmax=d;}
+  if(dmax>Math.max(10,L*.08))return;/* echter Kringel bleibt frei */
+  const A=[a[0],a[1]],B=[b[0],b[1]],ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+  if(Math.abs(ang)<10||Math.abs(ang)>170){const y=P.reduce((t,p)=>t+p[1],0)/P.length;A[1]=B[1]=y;}
+  else if(Math.abs(Math.abs(ang)-90)<10){const x=P.reduce((t,p)=>t+p[0],0)/P.length;A[0]=B[0]=x;}
+  s.p=[[+(A[0]/W).toFixed(4),+(A[1]/H).toFixed(4),.5],[+(B[0]/W).toFixed(4),+(B[1]/H).toFixed(4),.5]];}
 const snapS=s=>({p:s.p.map(q=>[...q]),q:s.q?[...s.q]:null,c:s.c,s:s.s});
 const r4=v=>+v.toFixed(4);
 ink.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('drawing'))return;
@@ -896,6 +916,7 @@ const inkEnd=()=>{erasing=false;
   if(edit){const ed=edit;edit=null;INK.splice(Math.min(ed.i,INK.length),0,ed.s);if(JSON.stringify(ed.o.p)!==JSON.stringify(ed.s.p))UNDO.push({edit:ed.s,old:ed.o});inkBase();reqInk();saveInk();return;}
   if(!cur)return;const s=cur;cur=null;
   if(SHAPES.includes(s.t)&&Math.hypot(s.p[0][0]-s.p[1][0],s.p[0][1]-s.p[1][1])<.003){reqInk();return;}
+  if(s.t==='hl')straightenHl(s);
   INK.push(s);UNDO.push({add:s});if(SHAPES.includes(s.t))sel=s;inkBase();reqInk();saveInk();};
 ink.addEventListener('pointerup',inkEnd);ink.addEventListener('pointercancel',inkEnd);
 function inkUndo(){const a=UNDO.pop();if(!a)return;
@@ -907,16 +928,35 @@ function inkUndo(){const a=UNDO.pop();if(!a)return;
   if(sel&&!INK.includes(sel))sel=null;inkBase();inkRender();saveInk();}
 function setMode(draw){document.body.classList.toggle('drawing',draw);$('mOp').setAttribute('aria-pressed',!draw);$('mDraw').setAttribute('aria-pressed',draw);
   $('dTools').hidden=draw;$('dDraw').hidden=!draw;$('bgPop').classList.remove('on');if(draw)unmax();renderPen();}
+/* Strichstärke stufenlos (Regler 0–100, exponentiell auf 0,3–8) und Farbe/Stärke pro Werkzeug */
+const SZMIN=.3,SZMAX=8,sz2v=s=>Math.round(Math.log(s/SZMIN)/Math.log(SZMAX/SZMIN)*100),v2sz=v=>+(SZMIN*Math.pow(SZMAX/SZMIN,v/100)).toFixed(2);
+const PEN_DEF={pen:['#1d2330',1],hl:['#f2c94c',2],line:['#1d2330',1.5],arrow:['#E24B4A',1.5],rect:['#378ADD',1.5],circle:['#378ADD',1.5],ellipse:['#639922',1.5]};
+if(!S.pens||typeof S.pens!=='object')S.pens={};
+function rememberPen(){if(S.pen.t!=='eraser')S.pens[S.pen.t]={c:S.pen.c,s:S.pen.s};}
+function selTool(t){rememberPen();S.pen.t=t;if(t!=='eraser'){const m=S.pens[t]||{c:PEN_DEF[t][0],s:PEN_DEF[t][1]};S.pen.c=m.c;S.pen.s=m.s;}if(!SHAPES.includes(t))sel=null;}
+const prevW=(t,s)=>Math.max(1,Math.min(t==='hl'?40:22,s*1.6*1.6*(t==='hl'?5:1)));
+let szUndo=false;
+function setColor(c){if(S.pen.t==='eraser')selTool('pen');S.pen.c=c;rememberPen();
+  if(sel&&SHAPES.includes(S.pen.t)){UNDO.push({edit:sel,old:snapS(sel)});sel.c=c;inkBase();saveInk();}renderPen();save();}
 function renderPen(){document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===S.pen.t));
   document.querySelectorAll('[data-col]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.col.toLowerCase()===String(S.pen.c).toLowerCase()));
-  document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.size===S.pen.s));
+  const er=S.pen.t==='eraser',col=er?'#9aa1ab':S.pen.c,t=S.pen.t;
+  for(const [id,f] of [['dSizeP',.55],['szPrevP',1]]){const pth=$(id);if(!pth)continue;pth.setAttribute('stroke',col);pth.setAttribute('stroke-width',(prevW(t,S.pen.s)*f).toFixed(1));pth.setAttribute('stroke-opacity',t==='hl'?.4:1);}
+  $('dColBtn').style.setProperty('--pc',col);$('szRange').value=sz2v(S.pen.s);
   document.body.classList.toggle('er',S.pen.t==='eraser');ink.style.cursor='';inkRender();}
 $('mOp').onclick=()=>setMode(false);$('mDraw').onclick=()=>setMode(true);
-$('dDraw').onclick=e=>{const t=e.target.closest('[data-tool]'),c=e.target.closest('[data-col]'),z=e.target.closest('[data-size]');
-  if(t){S.pen.t=t.dataset.tool;if(!SHAPES.includes(S.pen.t))sel=null;}if(c){S.pen.c=c.dataset.col;if(S.pen.t==='eraser')S.pen.t='pen';}if(z)S.pen.s=+z.dataset.size;
-  if(sel&&(c||z)&&SHAPES.includes(S.pen.t)){UNDO.push({edit:sel,old:snapS(sel)});if(c)sel.c=S.pen.c;if(z)sel.s=S.pen.s;inkBase();saveInk();}
-  if(t||c||z){renderPen();save();}};
-$('dColOwn').addEventListener('input',e=>{S.pen.c=e.target.value;if(S.pen.t==='eraser')S.pen.t='pen';renderPen();save();});
+$('dDraw').onclick=e=>{const t=e.target.closest('[data-tool]'),c=e.target.closest('[data-col]');
+  if(t){selTool(t.dataset.tool);renderPen();save();}else if(c)setColor(c.dataset.col);};
+$('dColOwn').addEventListener('input',e=>setColor(e.target.value));
+function popAbove(pop,btn){const r=btn.getBoundingClientRect();pop.classList.add('on');pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left+r.width/2-pop.offsetWidth/2))+'px';pop.style.top=(r.top-pop.offsetHeight-10)+'px';}
+$('dSize').onclick=()=>{const p=$('szPop');if(p.classList.contains('on')){p.classList.remove('on');return;}$('colPop').classList.remove('on');szUndo=false;renderPen();popAbove(p,$('dSize'));};
+$('szRange').addEventListener('input',e=>{if(S.pen.t==='eraser')selTool('pen');S.pen.s=v2sz(+e.target.value);rememberPen();
+  if(sel&&SHAPES.includes(S.pen.t)){if(!szUndo){UNDO.push({edit:sel,old:snapS(sel)});szUndo=true;}sel.s=S.pen.s;inkBase();reqInk();saveInk();}renderPen();save();});
+$('colPop').innerHTML=`<div class="cols">${COLS.map(c=>`<button data-col="${c}" style="--x:${c}" aria-label="Farbe ${c}"></button>`).join('')}<label title="Eigene Farbe"><input type="color" id="colPopOwn" aria-label="Eigene Farbe"></label></div>`;
+$('colPop').onclick=e=>{const c=e.target.closest('[data-col]');if(c){setColor(c.dataset.col);$('colPop').classList.remove('on');}};
+$('colPopOwn').addEventListener('input',e=>setColor(e.target.value));
+$('dColBtn').onclick=()=>{const p=$('colPop');if(p.classList.contains('on')){p.classList.remove('on');return;}$('szPop').classList.remove('on');renderPen();popAbove(p,$('dColBtn'));};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#szPop,#dSize'))$('szPop').classList.remove('on');if(!e.target.closest('#colPop,#dColBtn'))$('colPop').classList.remove('on');});
 $('dUndo').onclick=inkUndo;
 $('dInkClr').onclick=()=>{if(!INK.length)return;UNDO.push({clear:INK});INK=[];sel=null;inkBase();inkRender();saveInk();};
 new ResizeObserver(inkSize).observe(board);
