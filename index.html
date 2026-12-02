@@ -370,7 +370,7 @@ dialog::backdrop{background:rgb(20 24 30/.5)}
 .shpop .row{display:flex;gap:.35rem}.shpop .row button{flex:1}
 .shpop button{border-radius:.6rem;flex-direction:row;justify-content:center;font-size:.85rem;padding:.45em .7em}
 .shpop .del{color:var(--bad)}
-.tplpop{display:none;flex-direction:column;gap:.4rem;width:21rem}
+.tplpop{display:none;flex-direction:column;gap:.4rem;width:21rem;max-height:70vh;overflow:auto}
 .tplpop.on{display:flex}
 .tplpop button{align-items:flex-start;font-size:.92rem;text-align:left;border-radius:.7rem;padding:.6em .9em;white-space:normal;display:flex;flex-direction:column;gap:.15rem}
 .tplpop small{color:var(--muted);font-size:.78rem;font-weight:400}
@@ -421,6 +421,7 @@ body.multi .wpin,.w.pin .wpin{display:inline-flex!important}
 <input type="file" id="fileIn" accept="application/pdf,image/*" multiple hidden>
 <input type="file" id="tplIn" hidden>
 <div class="pop shpop" id="shPop" role="dialog" aria-label="Blatt bearbeiten"></div>
+<div class="pop tplpop" id="pdfPop" role="dialog" aria-label="Als PDF speichern"></div>
 <div class="pop tplpop" id="tplPop" role="dialog" aria-label="Vorlage"><button id="tplSave"><b>Als Vorlage speichern …</b><small>Alle Blätter, Fenster, Texte, Timer, PDFs mit Anmerkungen und Zeichnungen in einer .stunde-Datei</small></button><button id="tplOpen"><b>Vorlage öffnen …</b><small>Eine .stunde-Datei laden – ersetzt die aktuelle Stunde. Datei kann auch aufs Blatt gezogen werden.</small></button></div>
 <div class="ov" id="ov"><div class="ovbox"><div class="ovhead"><h3 id="ovT"></h3><span id="ovBtns"></span><button class="icon" id="ovX" aria-label="Schließen" title="Schließen (Esc)">✕</button></div><div id="ovc"></div></div></div>
 
@@ -1271,7 +1272,7 @@ T.buzz.act=a=>{if(a==='bzstop')bzStop();};
 const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});
 let libsP=null;
 const loadExportLibs=()=>libsP||(libsP=Promise.all([window.PDFLib||loadScript('lib/pdf-lib.min.js'),window.htmlToImage||loadScript('lib/html-to-image.js')]).catch(e=>{libsP=null;throw e;}));
-const pdfName=()=>`${today()} ${(S.topic||'Unterricht').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'Unterricht'}.pdf`;
+const pdfNameAll=()=>`${today()} ${(S.topic||'Unterricht').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'Unterricht'}.pdf`;
 const byPos=(a,b)=>(a.y-b.y)||(a.x-b.x);
 async function snapBoard(){const tmp=[];
   board.querySelectorAll('.w[data-type=video]').forEach(w=>{const r=recOf(w.dataset.id),y=ytParse(r&&r.url);if(!y)return;
@@ -1282,7 +1283,7 @@ async function snapBoard(){const tmp=[];
     await htmlToImage.toJpeg(board,opt);/* erster Durchlauf lädt Bilder (v. a. Safari) */
     return await htmlToImage.toJpeg(board,opt);}
   finally{tmp.forEach(d=>d.remove());document.body.classList.remove('snap');}}
-async function buildPdf(){const {PDFDocument,StandardFonts,rgb}=PDFLib;const doc=await PDFDocument.create();
+async function buildPdf(only){const {PDFDocument,StandardFonts,rgb}=PDFLib;const doc=await PDFDocument.create();
   doc.setTitle(S.topic||'Unterricht');doc.setCreator('Unterrichtsbildschirm – Louis-Lepoix-Schule');
   const F=await doc.embedFont(StandardFonts.Helvetica),FB=await doc.embedFont(StandardFonts.HelveticaBold);
   const logo=await doc.embedPng(await (await fetch($('logo').src)).arrayBuffer());
@@ -1301,7 +1302,7 @@ async function buildPdf(){const {PDFDocument,StandardFonts,rgb}=PDFLib;const doc
     own.push(p);return ph-M-56;};
   /* Je Blatt eine Querformatseite (leere Blätter werden übersprungen) */
   const L=[841.89,595.28];let p=null;const keep=S.cur,multi=S.sheets.length>1;INKS[S.cur]=INK;
-  try{for(const [k,x] of S.sheets.entries()){const ink=await loadInk(x.id);if(multi&&!ink.length&&!S.W.some(w=>w.pin||w.sh===x.id))continue;
+  try{for(const [k,x] of S.sheets.entries()){if(only&&x.id!==only)continue;const ink=await loadInk(x.id);if(multi&&!only&&!ink.length&&!S.W.some(w=>w.pin||w.sh===x.id))continue;
       if(x.id!==S.cur){await goSheet(x.id,{anim:false,keepUndo:true});
         await Promise.all([...board.querySelectorAll('.w[data-type=pdf]:not(.off)')].map(el=>el._render&&el._render()));
         await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
@@ -1323,7 +1324,7 @@ async function buildPdf(){const {PDFDocument,StandardFonts,rgb}=PDFLib;const doc
   const para=(t,{f=F,s=11,x=M,c=FG,gap=4}={})=>{const lines=wrap(safe(f,t),f,s,P[0]-M-x);for(const l of lines){need(s*1.4);p.drawText(l,{x,y:y-s,size:s,font:f,color:c});y-=s*1.4;}y-=gap;};
   const h2=(t,col)=>{need(40);y-=8;p.drawCircle({x:M+4,y:y-6,size:3.5,color:col});p.drawText(safe(FB,t).toUpperCase(),{x:M+13,y:y-10,size:10,font:FB,color:GREY});y-=22;};
   const si=w=>w.pin?-1:S.sheets.findIndex(x=>x.id===w.sh);
-  const items=[...S.W].sort((a,b)=>(si(a)-si(b))||byPos(a,b));
+  const items=[...S.W].filter(w=>!only||w.pin||w.sh===only).sort((a,b)=>(si(a)-si(b))||byPos(a,b));
   const hasPlan=items.some(w=>w.type==='plan')&&S.plan.some(i=>i.t.trim());
   const texts=items.filter(w=>T[w.type]&&T[w.type].text&&(w.text||'').trim());
   const extra=[];const wfI=WF.find(x=>x[0]===S.wf),amI=AMP.find(x=>x[0]===S.ampel);
@@ -1383,17 +1384,23 @@ async function buildPdf(){const {PDFDocument,StandardFonts,rgb}=PDFLib;const doc
           const v1=pg.getViewport({scale:1}),np2=doc.addPage([v1.width,v1.height]);np2.drawImage(im,{x:0,y:0,width:v1.width,height:v1.height});}
         d.destroy();}catch(e2){console.warn(e2);}}}
   return await doc.save();}
-async function exportPdf(){const btn=$('pdfOut');if(btn.disabled)return;let handle=null,name=null;
+async function exportPdf(only){$('pdfPop').classList.remove('on');const btn=$('pdfOut');if(btn.disabled)return;let handle=null,name=null;
+  const k=only?S.sheets.findIndex(x=>x.id===only):-1,pdfName=()=>{const n=pdfNameAll();return k<0?n:n.replace(/\.pdf$/,' – '+shLabel(S.sheets[k],k).replace(/[\\/:*?"<>|]+/g,' ')+'.pdf');};
   if(window.showSaveFilePicker){try{handle=await showSaveFilePicker({suggestedName:pdfName(),types:[{description:'PDF-Dokument',accept:{'application/pdf':['.pdf']}}]});}
     catch(e){if(e.name==='AbortError')return;handle=null;}}
   if(!handle){name=prompt('Dateiname für die PDF:',pdfName());if(name===null)return;name=name.trim()||pdfName();if(!/\.pdf$/i.test(name))name+='.pdf';}
   btn.disabled=true;const old=btn.innerHTML;btn.textContent='PDF wird erstellt …';
-  try{setMode(false);unmax();closeOv();await loadExportLibs();const blob=new Blob([await buildPdf()],{type:'application/pdf'});
+  try{setMode(false);unmax();closeOv();await loadExportLibs();const blob=new Blob([await buildPdf(only)],{type:'application/pdf'});
     if(handle){const wr=await handle.createWritable();await wr.write(blob);await wr.close();}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);}}
   catch(e){console.error(e);alert('Die PDF konnte nicht erstellt werden.');}
   finally{btn.disabled=false;btn.innerHTML=old;}}
-$('pdfOut').onclick=exportPdf;
+$('pdfOut').onclick=()=>{if(S.sheets.length<2){exportPdf();return;}const p=$('pdfPop');if(p.classList.contains('on')){p.classList.remove('on');return;}
+  p.innerHTML=`<button data-x=""><b>Alle Blätter</b><small>${S.sheets.length} Blätter, dazu Texte und alle PDFs mit Anmerkungen</small></button>`+
+    S.sheets.map((x,k)=>`<button data-x="${x.id}"><b>Nur ${esc(shLabel(x,k))}${x.name?` <small style="display:inline">(Blatt ${k+1})</small>`:''}</b><small>Dieses Blatt mit seinen Texten und PDFs</small></button>`).join('');
+  p.classList.add('on');const b=$('pdfOut').getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,b.right-p.offsetWidth))+'px';p.style.top=(b.bottom+8)+'px';};
+$('pdfPop').onclick=e=>{const b=e.target.closest('[data-x]');if(b)exportPdf(b.dataset.x||null);};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pdfPop,#pdfOut'))$('pdfPop').classList.remove('on');});
 
 /* ---------- Vorlagen als Datei (.stunde) ----------
    Aufbau: Kennung, Länge der Kopfdaten, Kopfdaten (JSON), danach die Dateien (PDFs/Bilder) unverändert hintereinander */
