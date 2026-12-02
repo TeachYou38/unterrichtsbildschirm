@@ -820,7 +820,7 @@ function drawT(){if(!$('tClock'))return;const single=S.tm.mode==='single';const 
     $('tSkip').style.display=!single&&R&&!R.finished?'':'none';$('tSkip').classList.toggle('primary',!!(R&&R.waiting));
     $('tReset').style.display=R?'':'none';
     $('tmSingle').setAttribute('aria-pressed',single);$('tmPlan').setAttribute('aria-pressed',!single);
-    {const tot=Math.round(total/60),Q=single?[15]:[45,90],own=!Q.includes(tot);if(document.activeElement!==$('tOwn'))$('tQuick').innerHTML=Q.map(m=>`<button data-tot="${m}" aria-pressed="${tot===m}" title="${single?'Timer auf':'Ablauf auf insgesamt'} ${m} Minuten">${m} min</button>`).join('')+
+    {const tot=Math.round(total/60),Q=single?[5,10,15]:[45,90],own=!Q.includes(tot);if(document.activeElement!==$('tOwn'))$('tQuick').innerHTML=Q.map(m=>`<button data-tot="${m}" aria-pressed="${tot===m}" title="${single?'Timer auf':'Ablauf auf insgesamt'} ${m} Minuten">${m} min</button>`).join('')+
       `<label class="town${own?' on':''}" title="${single?'Eigene Dauer':'Eigene Gesamtdauer'} in Minuten eingeben"><input id="tOwn" type="number" inputmode="numeric" min="1" max="600" placeholder="…" value="${own?tot:''}" aria-label="Eigene Minutenzahl">min</label>`;}
     $('tSetSingle').style.display=single?'':'none';$('tSetPlan').style.display=single?'none':'';
     const w=$('tClock').closest('.w');w&&w.classList.toggle('running',!!R&&!R.finished);}}
