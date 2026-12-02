@@ -215,6 +215,10 @@ svg.pie{--gap:#fff;width:100%;height:100%;display:block;user-select:none}
 .ttop .seg button{font-size:.74rem;padding:.22em .8em}
 .tquick{display:flex;gap:.25rem}
 .tquick button{font-size:.74rem;padding:.22em .65em}
+.town{display:flex;align-items:center;gap:.2em;font-size:.74rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 .55em 0 .2em;background:var(--panel)}
+.town.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.town input{width:2.4em;border:0;background:transparent;font-size:.74rem;padding:.22em .2em;text-align:right;-moz-appearance:textfield;font-weight:600}
+.town input::-webkit-inner-spin-button,.town input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .tquick button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .w.running .ttop,.w.max .ttop,.w.cfg .tquick{display:none}
 .pie .hd{fill:#fff;stroke:var(--fg);stroke-width:2.5;pointer-events:none}
@@ -816,7 +820,8 @@ function drawT(){if(!$('tClock'))return;const single=S.tm.mode==='single';const 
     $('tSkip').style.display=!single&&R&&!R.finished?'':'none';$('tSkip').classList.toggle('primary',!!(R&&R.waiting));
     $('tReset').style.display=R?'':'none';
     $('tmSingle').setAttribute('aria-pressed',single);$('tmPlan').setAttribute('aria-pressed',!single);
-    {const tot=Math.round(total/60),Q=single?[5,10,15,20]:[45,90];$('tQuick').innerHTML=Q.map(m=>`<button data-tot="${m}" aria-pressed="${tot===m}" title="${single?'Timer auf':'Ablauf auf insgesamt'} ${m} Minuten">${m} min</button>`).join('');}
+    {const tot=Math.round(total/60),Q=single?[15]:[45,90],own=!Q.includes(tot);if(document.activeElement!==$('tOwn'))$('tQuick').innerHTML=Q.map(m=>`<button data-tot="${m}" aria-pressed="${tot===m}" title="${single?'Timer auf':'Ablauf auf insgesamt'} ${m} Minuten">${m} min</button>`).join('')+
+      `<label class="town${own?' on':''}" title="${single?'Eigene Dauer':'Eigene Gesamtdauer'} in Minuten eingeben"><input id="tOwn" type="number" inputmode="numeric" min="1" max="600" placeholder="…" value="${own?tot:''}" aria-label="Eigene Minutenzahl">min</label>`;}
     $('tSetSingle').style.display=single?'':'none';$('tSetPlan').style.display=single?'none':'';
     const w=$('tClock').closest('.w');w&&w.classList.toggle('running',!!R&&!R.finished);}}
 function tGo(){if(!R)tStart();else if(R.finished)tReset();else if(R.waiting)tNext();else if(R.paused){R.t0=tnow();R.paused=false;reqWake();loop();}else{R.base=el();R.paused=true;loop();}}
@@ -848,8 +853,10 @@ function initTimer(el){
   $('tCfg').onclick=()=>{const on=el.classList.toggle('cfg');$('tCfg').setAttribute('aria-pressed',on);};
   $('tGo').onclick=tGo;$('tReset').onclick=tReset;$('tPlus').onclick=()=>tAdd(1);$('tMinus').onclick=()=>tAdd(-1);$('tSkip').onclick=tNext;
   $('tmSingle').onclick=()=>setTMode('single');$('tmPlan').onclick=()=>setTMode('plan');
-  $('tQuick').onclick=e=>{const b=e.target.closest('[data-tot]');if(!b||R)return;const m=+b.dataset.tot;
-    if(S.tm.mode==='single'){S.tm.sec=m*60;}else scaleTo(m);save();lastSig='';renderTSet();drawT();};
+  const setTot=m=>{if(R||!(m>=1&&m<=600))return;if(S.tm.mode==='single'){S.tm.sec=Math.round(m*60);}else scaleTo(m);save();lastSig='';renderTSet();drawT();};
+  $('tQuick').onclick=e=>{const b=e.target.closest('[data-tot]');if(b)setTot(+b.dataset.tot);};
+  $('tQuick').addEventListener('change',e=>{if(e.target.id==='tOwn'){const m=parseFloat(String(e.target.value).replace(',','.'));e.target.blur();setTot(m);}});
+  $('tQuick').addEventListener('keydown',e=>{if(e.target.id==='tOwn'&&e.key==='Enter')e.target.blur();});
   /* Phasengrenzen im Kreis ziehen (Stundenablauf, solange der Timer nicht läuft) */
   const svg=$('pie');let pd=null;
   const editable=()=>S.tm.mode==='plan'&&!R&&S.tm.phases.length>1;
