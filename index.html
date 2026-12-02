@@ -280,7 +280,9 @@ body.snap .w[data-type=pdf] .pdfbar,body.snap .w[data-type=pdf] .wbar{display:no
 .pdfv .pann{position:absolute;left:0;top:0;pointer-events:none}
 .pdfmsg{margin:auto;color:var(--faint);font-size:.85rem;text-align:center;padding:1rem}
 .imgv{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#fff}
-.imgv img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.imgv .pwrap{margin:auto}
+.imgv .pgc{display:block}
+.imgv .pann{position:absolute;left:0;top:0;pointer-events:none}
 .vid{flex:1;min-height:0;position:relative;background:#000;display:flex;flex-direction:column}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vform{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;padding:1rem;text-align:center}
@@ -569,7 +571,7 @@ function addW(type,extra={},pos=null){const t=T[type];
   else while(S.W.some(o=>onSheet(o)&&Math.abs(o.x-x)<1&&Math.abs(o.y-y)<1)){x=clamp(x+3,0,100-w);y=clamp(y+4,0,100-h);if(x>=100-w&&y>=100-h)break;}
   const r={id:nid(),type,x,y,w,h,z:Math.max(0,...S.W.map(o=>o.z||0))+1,sh:S.cur,...extra};S.W.push(r);mount(r);save();updDock();
   const ta=elOf(r.id).querySelector('.note,.vform input');if(ta)ta.focus();return r;}
-function removeW(id){const r=recOf(id);if(!r)return;if(r.type==='timer'&&R){tReset();}
+function removeW(id){const r=recOf(id);if(!r)return;if(r.type==='img'&&!r.fid){IDB.del('kv','ann:'+annKey(r)).catch(()=>{});delete ANN[annKey(r)];}if(r.type==='timer'&&R){tReset();}
   if(r.fid&&!S.W.some(w=>w!==r&&w.fid===r.fid)){IDB.del('files',r.fid).catch(()=>{});IDB.del('kv','ann:'+r.fid).catch(()=>{});delete ANN[r.fid];const d=PDFS.get(r.id);if(d){try{d.doc.destroy();}catch(e){}PDFS.delete(r.id);}}
   const el=elOf(id);if(el&&el.classList.contains('max'))unmax();el&&el.remove();S.W=S.W.filter(w=>w.id!==id);save();updDock();}
 function updEmpty(){$('empty').style.display=S.W.some(onSheet)||(typeof INK!=='undefined'&&INK.length)?'none':'';}
@@ -921,15 +923,16 @@ const BW=()=>SURF?SURF.w:ink.clientWidth,BH=()=>SURF?SURF.h:ink.clientHeight;
 const ANN={},annTimers={};
 const annList=(fid,page,create)=>{const a=ANN[fid]||(ANN[fid]={});if(!a[page]&&create)a[page]=[];return a[page]||[];};
 function saveAnn(fid){clearTimeout(annTimers[fid]);annTimers[fid]=setTimeout(()=>IDB.put('kv','ann:'+fid,ANN[fid]||{}).catch(()=>{}),400);}
-function redrawAnn(fid){board.querySelectorAll('.w[data-type=pdf]').forEach(w=>{const r=recOf(w.dataset.id);if(r&&r.fid===fid&&w._ann)w._ann();});}
+const annKey=r=>r.fid||('u'+r.id);
+function redrawAnn(fid){board.querySelectorAll('.w[data-type=pdf],.w[data-type=img]').forEach(w=>{const r=recOf(w.dataset.id);if(r&&annKey(r)===fid&&w._ann)w._ann();});}
 const elUnder=(x,y)=>{ink.style.pointerEvents='none';const t=document.elementFromPoint(x,y);ink.style.pointerEvents='';return t;};
 function pdfSurfaceAt(x,y){let el=null,bz=-1;
-  board.querySelectorAll('.w[data-type=pdf]').forEach(w=>{if(!w._ann||w.offsetParent===null)return;const c=w.querySelector('.pgc'),v=w.querySelector('.pdfv');if(!c)return;
+  board.querySelectorAll('.w[data-type=pdf],.w[data-type=img]').forEach(w=>{if(!w._ann||w.offsetParent===null)return;const c=w.querySelector('.pgc'),v=w.querySelector('.pdfv,.imgv');if(!c)return;
     const a=c.getBoundingClientRect(),b=v.getBoundingClientRect();if(x<Math.max(a.left,b.left)||x>Math.min(a.right,b.right)||y<Math.max(a.top,b.top)||y>Math.min(a.bottom,b.bottom))return;
     const z=+w.style.zIndex||0;if(z>bz){bz=z;el=w;}});
   if(!el)return null;const t=elUnder(x,y),tw=t&&t.closest&&t.closest('.w');if(tw&&tw!==el&&(+tw.style.zIndex||0)>bz)return null;/* anderes Fenster liegt darüber */
-  const r=recOf(el.dataset.id);if(!r||!r.fid)return null;const rect=el.querySelector('.pgc').getBoundingClientRect();if(rect.width<10)return null;
-  return{el,r,fid:r.fid,page:r.page||1,rect,w:rect.width,h:rect.height};}
+  const r=recOf(el.dataset.id);if(!r)return null;const rect=el.querySelector('.pgc').getBoundingClientRect();if(rect.width<10)return null;
+  return{el,r,fid:annKey(r),page:r.page||1,rect,w:rect.width,h:rect.height};}
 function inkSize(){const d=devicePixelRatio||1,w=BW(),h=BH();if(!w||!h)return;ink.width=base.width=Math.round(w*d);ink.height=base.height=Math.round(h*d);inkBase();inkRender();}
 function strokeOn(ctx,s,W,H){const u=H/500,w=s.s*1.6*u;ctx.save();ctx.strokeStyle=s.c;ctx.fillStyle=s.c;ctx.lineCap='round';ctx.lineJoin='round';
   const P=s.p.map(q=>[q[0]*W,q[1]*H,q[2]]);
@@ -1100,7 +1103,7 @@ $('colPopOwn').addEventListener('input',e=>setColor(e.target.value));
 $('dColBtn').onclick=()=>{const p=$('colPop');if(p.classList.contains('on')){p.classList.remove('on');return;}$('szPop').classList.remove('on');renderPen();popAbove(p,$('dColBtn'));};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#szPop,#dSize'))$('szPop').classList.remove('on');if(!e.target.closest('#colPop,#dColBtn'))$('colPop').classList.remove('on');});
 $('dUndo').onclick=inkUndo;
-$('dInkClr').onclick=()=>{const vis=new Set(S.W.filter(w=>onSheet(w)&&w.fid).map(w=>w.fid)),pf=Object.keys(ANN).filter(f=>vis.has(f)&&Object.values(ANN[f]).some(l=>l.length));if(!INK.length&&!pf.length)return;
+$('dInkClr').onclick=()=>{const vis=new Set(S.W.filter(w=>onSheet(w)&&(w.fid||w.type==='img')).map(annKey)),pf=Object.keys(ANN).filter(f=>vis.has(f)&&Object.values(ANN[f]).some(l=>l.length));if(!INK.length&&!pf.length)return;
   const pclear={};pf.forEach(f=>{pclear[f]=ANN[f];ANN[f]={};saveAnn(f);redrawAnn(f);});UNDO.push({clear:INK,pclear});INK=[];sel=null;inkBase();inkRender();saveInk();};
 new ResizeObserver(inkSize).observe(board);
 loadInk(S.cur).then(v=>{if(!INK.length||INK===INKS[S.cur]){INK=v;inkBase();inkRender();}});
@@ -1220,10 +1223,19 @@ function initPdf(el,r){const v=el.querySelector('.pdfv'),pg=el.querySelector('.p
 function fitImg(el,r,im){if(!r.auto||!im.naturalWidth)return;delete r.auto;const v=el.querySelector('.imgv'),bw=board.clientWidth,bh=board.clientHeight,ih=v.clientHeight,extra=el.clientHeight-ih;
   let h=Math.min(ih,im.naturalHeight),w=h*im.naturalWidth/im.naturalHeight;if(w>bw*.9){w=bw*.9;h=w*im.naturalHeight/im.naturalWidth;}
   const cx=r.x+r.w/2;r.w=+clamp((w+2)/bw*100,10,100).toFixed(2);r.h=+clamp((h+extra)/bh*100,10,100).toFixed(2);r.x=+clamp(cx-r.w/2,0,100-r.w).toFixed(2);r.y=+clamp(r.y,0,100-r.h).toFixed(2);place(el,r);save();}
-function initImg(el,r){const v=el.querySelector('.imgv');new MutationObserver(()=>{const im=v.querySelector('img');if(im)im.addEventListener('load',()=>fitImg(el,r,im),{once:true});}).observe(v,{childList:true});
-  if(!r.fid){v.innerHTML=`<img src="${esc(r.url||'')}" alt="${esc(r.name||'Bild')}" referrerpolicy="no-referrer">`;v.querySelector('img').onerror=()=>{v.innerHTML='<p class="pdfmsg">Das Bild konnte nicht geladen werden (keine Internetverbindung oder Adresse ungültig).</p>';};return;}
-  IDB.get('files',r.fid).then(b=>{if(!b){v.innerHTML='<p class="pdfmsg">Das Bild ist auf diesem Gerät nicht gespeichert.</p>';return;}
-    v.innerHTML=`<img src="${URL.createObjectURL(b)}" alt="${esc(r.name||'Bild')}">`;}).catch(()=>{});}
+/* Bild mit Zeichenebene: Anmerkungen hängen am Bild (ANN[schlüssel][1]), wie bei PDF-Seiten */
+function initImg(el,r){const v=el.querySelector('.imgv'),key=annKey(r);
+  const lay=()=>{const im=v.querySelector('.pgc'),an=v.querySelector('.pann');if(!im||!im.naturalWidth||v.clientWidth<10)return;
+    const k=Math.min(1,v.clientWidth/im.naturalWidth,v.clientHeight/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k,d=devicePixelRatio||1;
+    for(const x of [im,an]){x.style.width=w+'px';x.style.height=h+'px';}an.width=Math.round(w*d);an.height=Math.round(h*d);el._ann();};
+  el._ann=live=>{const an=v.querySelector('.pann');if(!an||!an.width)return;const W=parseFloat(an.style.width),H=parseFloat(an.style.height),k=an.width/W,ctx=an.getContext('2d');
+    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,an.width,an.height);ctx.setTransform(k,0,0,k,0,0);annList(key,1).forEach(s=>strokeOn(ctx,s,W,H));if(live)strokeOn(ctx,live,W,H);};
+  const show=src=>{v.innerHTML=`<div class="pwrap"><img class="pgc" src="${esc(src)}" alt="${esc(r.name||'Bild')}" ${r.fid?'':'referrerpolicy="no-referrer"'}><canvas class="pann"></canvas></div>`;const im=v.querySelector('.pgc');
+    im.onload=()=>{fitImg(el,r,im);lay();};im.onerror=()=>{v.innerHTML=`<p class="pdfmsg">${r.fid?'Das Bild konnte nicht angezeigt werden.':'Das Bild konnte nicht geladen werden (keine Internetverbindung oder Adresse ungültig).'}</p>`;};};
+  let rt=0;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(lay,60);}).observe(v);
+  IDB.get('kv','ann:'+key).then(a=>{if(a&&typeof a==='object'){ANN[key]=a;el._ann();}}).catch(()=>{});
+  if(!r.fid){show(r.url||'');return;}
+  IDB.get('files',r.fid).then(b=>{if(!b){v.innerHTML='<p class="pdfmsg">Das Bild ist auf diesem Gerät nicht gespeichert.</p>';return;}show(URL.createObjectURL(b));}).catch(()=>{});}
 async function addFiles(files,pos){let i=0;
   const tp=files.find(f=>/\.stunde$/i.test(f.name));if(tp){openTpl(tp);return;}
   for(const f of files){const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name),isImg=/^image\//.test(f.type);if(!isPdf&&!isImg)continue;
