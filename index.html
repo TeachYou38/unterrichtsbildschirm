@@ -272,6 +272,8 @@ svg.pie.edit{touch-action:none}
 body.drawing .w[data-type=pdf] .wbar{display:none}
 body.drawing .w[data-type=pdf]{outline:0}
 body.snap .w[data-type=pdf] .pdfbar,body.snap .w[data-type=pdf] .wbar{display:none}
+.w[data-type=pdf] .pwrap{cursor:grab}
+.pdfv.pan .pwrap{cursor:grabbing}
 .pdfbar .zr{width:6.5rem;accent-color:var(--lo-r)}
 .pdfbar .zl{min-width:3.4em!important;font-variant-numeric:tabular-nums}
 .pdfbar .sp2{min-width:1px!important;width:1px;height:1.2rem;background:var(--line);margin:0 .15rem}
@@ -512,7 +514,7 @@ const T={
   buzz:{t:'Buzzer',c:'var(--lo-o)',one:1,d:[56,62,34,34],
     ctl:()=>`<button class="icon ghost" data-act="bzstop" title="Alle Töne stoppen" aria-label="Alle Töne stoppen">${I.stop}</button>`,
     html:()=>`<div class="bz"></div>`,init:initBuzz},
-  pdf:{t:'PDF',c:'var(--lo-r)',d:[24,4,46,88],flush:1,title:r=>r.name||'PDF',
+  pdf:{t:'PDF',c:'var(--lo-r)',d:[24,2,46,96],flush:1,title:r=>r.name||'PDF',
     html:()=>`<div class="pdfv"><p class="pdfmsg">PDF wird geladen …</p></div><div class="pdfbar"><button data-p="prev" title="Vorige Seite">‹</button><span class="pg">–</span><button data-p="next" title="Nächste Seite">›</button><span class="sp2"></span><button data-p="out" title="Verkleinern">−</button><input type="range" class="zr" min="0" max="100" step="1" aria-label="Größe der Seite" title="Größe der Seite (Strg + Mausrad)"><button data-p="in" title="Vergrößern">+</button><span class="zl">100 %</span><span class="sp2"></span><button data-p="fit" title="Ganze Seite ins Fenster einpassen">Seite</button><button data-p="width" title="Fensterbreite ausfüllen">Breite</button></div>`,init:initPdf},
   img:{t:'Bild',c:'var(--lo-b)',d:[30,10,36,50],flush:1,title:r=>r.name||'Bild',html:()=>`<div class="imgv"></div>`,init:initImg},
   video:{t:'Video',c:'var(--lo-r)',d:[30,8,42,52],flush:1,
@@ -1158,7 +1160,10 @@ function initPdf(el,r){const v=el.querySelector('.pdfv'),pg=el.querySelector('.p
   const fitZ=mode=>{const D=el._dim,bh=board.clientHeight;if(!D||!bh)return 1;const ph=(v.clientHeight-12)/bh,pw=(v.clientWidth-14)/(D[0]*bh/D[1]);return clamp(mode==='width'?pw:Math.min(ph,pw),ZMIN,ZMAX);};
   const render=async()=>{const d=PDFS.get(r.id);if(!d)return;const my=++busy;const N=d.doc.numPages;r.page=clamp(r.page||1,1,N);pg.textContent=`${r.page} / ${N}`;
     const page=await d.doc.getPage(r.page);const vp1=page.getViewport({scale:1});const bh=board.clientHeight;if(v.clientWidth<20||v.clientHeight<20||bh<50||my!==busy)return;
-    el._dim=[vp1.width,vp1.height];if(!r.pz){r.pz=+fitZ('page').toFixed(3);save();}updZ();
+    el._dim=[vp1.width,vp1.height];if(!r.pz){r.pz=+fitZ('page').toFixed(3);save();}
+    if(r.auto){delete r.auto;const bw=board.clientWidth,pw=vp1.width*r.pz*bh/vp1.height+16,nw=clamp(pw/bw*100,8,100),cx=r.x+r.w/2;
+      r.w=+nw.toFixed(2);r.x=+clamp(cx-r.w/2,0,100-r.w).toFixed(2);place(el,r);save();}
+    updZ();
     const css=r.pz*bh/vp1.height,MAXPX=1.6e7;let rs=css*(devicePixelRatio||1);if(vp1.width*vp1.height*rs*rs>MAXPX)rs=Math.sqrt(MAXPX/(vp1.width*vp1.height));/* iPad-Grenze für Leinwände */
     const vp=page.getViewport({scale:rs});
     if(task){try{task.cancel();}catch(e){}}
@@ -1186,6 +1191,12 @@ function initPdf(el,r){const v=el.querySelector('.pdfv'),pg=el.querySelector('.p
     r.page=clamp(r.page,1,d.doc.numPages);save();v.scrollTop=0;render();};
   el.querySelector('.pdfbar').onclick=e=>{const b=e.target.closest('[data-p]');if(b)el._pdf(b.dataset.p);};
   zr.addEventListener('input',()=>setZ(v2z(+zr.value)));
+  /* Greifhand: Seite mit der Maus im Fenster verschieben */
+  let pan=null;
+  v.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!e.target.closest('.pwrap'))return;
+    pan={x:e.clientX,y:e.clientY,l:v.scrollLeft,t:v.scrollTop};v.setPointerCapture(e.pointerId);v.classList.add('pan');e.preventDefault();});
+  v.addEventListener('pointermove',e=>{if(!pan)return;v.scrollLeft=pan.l-(e.clientX-pan.x);v.scrollTop=pan.t-(e.clientY-pan.y);});
+  const panEnd=()=>{pan=null;v.classList.remove('pan');};v.addEventListener('pointerup',panEnd);v.addEventListener('pointercancel',panEnd);
   v.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setZ((r.pz||1)*Math.exp(-e.deltaY*.0025));},{passive:false});
   let rt=0;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(render,120);}).observe(v);
   (async()=>{try{const blob=await IDB.get('files',r.fid);if(!blob){msg('Die Datei ist auf diesem Gerät nicht gespeichert. PDFs werden nur lokal im Browser abgelegt.');return;}
@@ -1199,7 +1210,7 @@ async function addFiles(files,pos){let i=0;
   const tp=files.find(f=>/\.stunde$/i.test(f.name));if(tp){openTpl(tp);return;}
   for(const f of files){const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name),isImg=/^image\//.test(f.type);if(!isPdf&&!isImg)continue;
     const fid='f'+nid();try{await IDB.put('files',fid,f);}catch(e){alert('Die Datei konnte nicht gespeichert werden (Speicher voll?).');continue;}
-    addW(isPdf?'pdf':'img',{fid,name:f.name.replace(/\.[^.]+$/,''),page:1},pos?[pos[0]+i*3,pos[1]+i*3]:null);i++;}
+    addW(isPdf?'pdf':'img',{fid,name:f.name.replace(/\.[^.]+$/,''),page:1,...(isPdf?{auto:1}:{})},pos?[pos[0]+i*3,pos[1]+i*3]:null);i++;}
   if(!i&&files.length)alert('Bitte eine PDF-Datei oder ein Bild verwenden.');}
 $('fileIn').onchange=e=>{addFiles([...e.target.files]);e.target.value='';};
 const hasFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
