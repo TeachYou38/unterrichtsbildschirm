@@ -523,8 +523,8 @@ const T={
     html:()=>`<div class="bz"></div>`,init:initBuzz},
   pdf:{t:'PDF',c:'var(--lo-r)',d:[24,2,46,96],flush:1,title:r=>r.name||'PDF',
     html:()=>`<div class="pdfv"><p class="pdfmsg">PDF wird geladen …</p></div><div class="pdfbar"><button data-p="prev" title="Vorige Seite">‹</button><span class="pg">–</span><button data-p="next" title="Nächste Seite">›</button><span class="sp2"></span><button data-p="out" title="Verkleinern">−</button><input type="range" class="zr" min="0" max="100" step="1" aria-label="Größe der Seite" title="Größe der Seite (Strg + Mausrad)"><button data-p="in" title="Vergrößern">+</button><span class="zl">100 %</span><span class="sp2"></span><button data-p="fit" title="Ganze Seite ins Fenster einpassen">Seite</button><button data-p="width" title="Fensterbreite ausfüllen">Breite</button></div>`,init:initPdf},
-  img:{t:'Bild',c:'var(--lo-b)',d:[30,10,36,50],flush:1,title:r=>r.name||'Bild',html:()=>`<div class="imgv"></div>`,init:initImg},
-  video:{t:'Video',c:'var(--lo-r)',d:[30,8,42,52],flush:1,
+  img:{t:'Bild',c:'var(--lo-o)',d:[30,10,36,50],flush:1,title:r=>r.name||'Bild',html:()=>`<div class="imgv"></div>`,init:initImg},
+  video:{t:'Video',c:'var(--lo-g)',d:[30,8,42,52],flush:1,
     ctl:()=>`<button class="icon ghost" data-act="vlink" title="Anderen Link einfügen" aria-label="Anderen Link einfügen">${I.link}</button><button class="icon ghost" data-act="vopen" title="Auf YouTube öffnen" aria-label="Auf YouTube öffnen">${I.ext}</button>`,
     html:()=>`<div class="vid"></div>`,init:initVideo},
   ziel:{t:'Lernziel',c:'var(--lo-g)',text:1,ph:'Am Ende der Stunde kann ich …',d:[70,4,28,28]},
@@ -533,7 +533,7 @@ const T={
   ampel:{t:'Ampel',c:'var(--lo-r)',one:1,d:[27,65,11,32],
     html:()=>`<div class="ampw"><svg class="amp" id="amp" viewBox="0 0 40 100" role="group" aria-label="Ampel"></svg><div class="amplbl" id="ampLbl"></div></div>`,init:initAmpel},
   wf:{t:'Arbeitsform',c:'var(--lo-g)',one:1,d:[39,65,16,32],html:()=>`<div class="wf" id="wf" role="group" aria-label="Arbeitsform"></div>`,init:initWf},
-  qr:{t:'QR-Code',c:'var(--lo-r)',one:1,d:[2,67,18,30],
+  qr:{t:'QR-Code',c:'var(--lo-b)',one:1,d:[2,67,18,30],
     html:()=>`<div class="trow qin"><input id="qrIn" style="flex:1" placeholder="Link oder Text …" aria-label="Link oder Text für QR-Code"><button class="icon primary" id="qrGo" title="Groß zeigen" aria-label="Groß zeigen">⤢</button></div><div class="qrprev" id="qrPrev" title="Klicken zum Vergrößern"></div>`,init:initQr},
 };
 const DOCK=['plan','timer','sw','ziel','hinweis','text','ampel','wf','buzz','qr','pdf','video','img'];
