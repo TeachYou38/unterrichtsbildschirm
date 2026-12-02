@@ -377,6 +377,13 @@ dialog::backdrop{background:rgb(20 24 30/.5)}
 .tplpop button{align-items:flex-start;font-size:.92rem;text-align:left;border-radius:.7rem;padding:.6em .9em;white-space:normal;display:flex;flex-direction:column;gap:.15rem}
 .imgpop .ibox{border:1px solid var(--line);border-radius:.7rem;padding:.6em .9em;display:flex;flex-direction:column;gap:.35rem;font-size:.92rem}
 .imgpop .ibox small{color:var(--muted);font-size:.78rem}
+.pxh{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:.2rem}
+#pdfPop .seg button{flex-direction:row;justify-content:center;font-size:.88rem;padding:.4em .8em;border:0}
+.pxi{color:var(--muted);font-size:.78rem}
+.pxc{display:flex;align-items:center;gap:.45rem;font-size:.88rem;cursor:pointer}
+.pxs{display:flex;flex-wrap:wrap;gap:.3rem}
+#pdfPop .pxs button{flex-direction:row;font-size:.85rem;padding:.3em .8em;border-radius:999px}
+#pdfPop .pxgo{flex-direction:row;justify-content:center;font-size:.95rem;padding:.55em;margin-top:.3rem;align-items:center}
 .tplpop small{color:var(--muted);font-size:.78rem;font-weight:400}
 .w.off{display:none!important}
 .wpin{display:none!important}
@@ -1321,7 +1328,7 @@ async function snapBoard(){const tmp=[];
     await htmlToImage.toJpeg(board,opt);/* erster Durchlauf lädt Bilder (v. a. Safari) */
     return await htmlToImage.toJpeg(board,opt);}
   finally{tmp.forEach(d=>d.remove());document.body.classList.remove('snap');}}
-async function buildPdf(only){const {PDFDocument,StandardFonts,rgb}=PDFLib;const doc=await PDFDocument.create();
+async function buildPdf(only,O={}){const pdfOnly=O.mode==='pdf';const {PDFDocument,StandardFonts,rgb}=PDFLib;const doc=await PDFDocument.create();
   doc.setTitle(S.topic||'Unterricht');doc.setCreator('Unterrichtsbildschirm – Louis-Lepoix-Schule');
   const F=await doc.embedFont(StandardFonts.Helvetica),FB=await doc.embedFont(StandardFonts.HelveticaBold);
   const logo=await doc.embedPng(await (await fetch($('logo').src)).arrayBuffer());
@@ -1340,7 +1347,7 @@ async function buildPdf(only){const {PDFDocument,StandardFonts,rgb}=PDFLib;const
     own.push(p);return ph-M-56;};
   /* Je Blatt eine Querformatseite (leere Blätter werden übersprungen) */
   const L=[841.89,595.28];let p=null;const keep=S.cur,multi=S.sheets.length>1;INKS[S.cur]=INK;
-  try{for(const [k,x] of S.sheets.entries()){if(only&&x.id!==only)continue;const ink=await loadInk(x.id);if(multi&&!only&&!ink.length&&!S.W.some(w=>w.pin||w.sh===x.id))continue;
+  try{for(const [k,x] of S.sheets.entries()){if(pdfOnly||(only&&x.id!==only))continue;const ink=await loadInk(x.id);if(multi&&!only&&!ink.length&&!S.W.some(w=>w.pin||w.sh===x.id))continue;
       if(x.id!==S.cur){await goSheet(x.id,{anim:false,keepUndo:true});
         await Promise.all([...board.querySelectorAll('.w[data-type=pdf]:not(.off)')].map(el=>el._render&&el._render()));
         await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
@@ -1371,7 +1378,7 @@ async function buildPdf(only){const {PDFDocument,StandardFonts,rgb}=PDFLib;const
   const links=[];if(items.some(w=>w.type==='qr')&&S.qr.trim())links.push(['QR-Code',S.qr.trim()]);
   items.filter(w=>w.type==='video').forEach(w=>{const v=ytParse(w.url);if(v)links.push(['Video',`https://www.youtube.com/watch?v=${v.id}${v.st?'&t='+v.st+'s':''}`]);});
   const pdfs=items.filter(w=>w.type==='pdf'&&w.fid);
-  if(hasPlan||texts.length||extra.length||links.length||pdfs.length){np();
+  if(!pdfOnly&&(hasPlan||texts.length||extra.length||links.length||pdfs.length)){np();
     if(hasPlan){const pw=items.find(w=>w.type==='plan');h2((pw&&pw.title&&pw.title.trim())||'Checkliste',hex('#EF9F27'));
       for(const it of S.plan){if(!it.t.trim())continue;const lines=wrap(safe(F,it.t),F,12,P[0]-2*M-22);need(lines.length*17+4);
         p.drawRectangle({x:M+2,y:y-12,width:10,height:10,borderColor:GREY,borderWidth:1});
@@ -1413,31 +1420,43 @@ async function buildPdf(only){const {PDFDocument,StandardFonts,rgb}=PDFLib;const
   for(const w of pdfs){const blob=await IDB.get('files',w.fid).catch(()=>null);if(!blob)continue;const bytes=new Uint8Array(await blob.arrayBuffer());
     const A=ANN[w.fid]||{};
     try{const src=await PDFDocument.load(bytes,{ignoreEncryption:true});const cp=await doc.copyPages(src,src.getPageIndices());
-      cp.forEach((x,i)=>{doc.addPage(x);const L=A[i+1];if(L&&L.length){try{annToPdf(x,L);}catch(e){console.warn('Anmerkung',e);}}});}
+      cp.forEach((x,i)=>{const L=A[i+1];if(O.annOnly&&!(L&&L.length))return;doc.addPage(x);if(L&&L.length){try{annToPdf(x,L);}catch(e){console.warn('Anmerkung',e);}}});}
     catch(e){console.warn('Fallback als Bild',e);try{const lib=await loadPdfLib();const d=await lib.getDocument({data:bytes}).promise;
-        for(let i=1;i<=d.numPages;i++){const pg=await d.getPage(i),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+        for(let i=1;i<=d.numPages;i++){if(O.annOnly&&!(A[i]&&A[i].length))continue;const pg=await d.getPage(i),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
           await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
           {const L=A[i]||[],cx=c.getContext('2d');L.forEach(s=>strokeOn(cx,s,c.width,c.height));}
           const im=await doc.embedJpg(await (await fetch(c.toDataURL('image/jpeg',.9))).arrayBuffer());
           const v1=pg.getViewport({scale:1}),np2=doc.addPage([v1.width,v1.height]);np2.drawImage(im,{x:0,y:0,width:v1.width,height:v1.height});}
         d.destroy();}catch(e2){console.warn(e2);}}}
+  if(!doc.getPageCount())throw new Error('leer');
   return await doc.save();}
-async function exportPdf(only){$('pdfPop').classList.remove('on');const btn=$('pdfOut');if(btn.disabled)return;let handle=null,name=null;
-  const k=only?S.sheets.findIndex(x=>x.id===only):-1,pdfName=()=>{const n=pdfNameAll();return k<0?n:n.replace(/\.pdf$/,' – '+shLabel(S.sheets[k],k).replace(/[\\/:*?"<>|]+/g,' ')+'.pdf');};
+async function exportPdf(only,O={}){$('pdfPop').classList.remove('on');const btn=$('pdfOut');if(btn.disabled)return;let handle=null,name=null;
+  const P=S.W.filter(w=>w.type==='pdf'&&w.fid&&(!only||w.pin||w.sh===only));
+  if(O.mode==='pdf'){if(!P.length){alert(only?'Auf diesem Blatt liegt keine PDF.':'Es ist keine PDF eingefügt.');return;}
+    if(O.annOnly&&!P.some(w=>Object.values(ANN[w.fid]||{}).some(l=>l.length))){alert('In den PDFs gibt es noch keine Anmerkungen.');return;}}
+  const k=only?S.sheets.findIndex(x=>x.id===only):-1,pdfName=()=>{if(O.mode==='pdf'&&P.length===1)return `${today()} ${(P[0].name||'PDF').replace(/[\\/:*?"<>|]+/g,' ').trim()} (bearbeitet).pdf`;const n=pdfNameAll();return k<0?n:n.replace(/\.pdf$/,' – '+shLabel(S.sheets[k],k).replace(/[\\/:*?"<>|]+/g,' ')+'.pdf');};
   if(window.showSaveFilePicker){try{handle=await showSaveFilePicker({suggestedName:pdfName(),types:[{description:'PDF-Dokument',accept:{'application/pdf':['.pdf']}}]});}
     catch(e){if(e.name==='AbortError')return;handle=null;}}
   if(!handle){name=prompt('Dateiname für die PDF:',pdfName());if(name===null)return;name=name.trim()||pdfName();if(!/\.pdf$/i.test(name))name+='.pdf';}
   btn.disabled=true;const old=btn.innerHTML;btn.textContent='PDF wird erstellt …';
-  try{setMode(false);unmax();closeOv();await loadExportLibs();const blob=new Blob([await buildPdf(only)],{type:'application/pdf'});
+  try{setMode(false);unmax();closeOv();await loadExportLibs();const blob=new Blob([await buildPdf(only,O)],{type:'application/pdf'});
     if(handle){const wr=await handle.createWritable();await wr.write(blob);await wr.close();}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);}}
   catch(e){console.error(e);alert('Die PDF konnte nicht erstellt werden.');}
   finally{btn.disabled=false;btn.innerHTML=old;}}
-$('pdfOut').onclick=()=>{if(S.sheets.length<2){exportPdf();return;}const p=$('pdfPop');if(p.classList.contains('on')){p.classList.remove('on');return;}
-  p.innerHTML=`<button data-x=""><b>Alle Blätter</b><small>${S.sheets.length} Blätter, dazu Texte und alle PDFs mit Anmerkungen</small></button>`+
-    S.sheets.map((x,k)=>`<button data-x="${x.id}"><b>Nur ${esc(shLabel(x,k))}${x.name?` <small style="display:inline">(Blatt ${k+1})</small>`:''}</b><small>Dieses Blatt mit seinen Texten und PDFs</small></button>`).join('');
-  p.classList.add('on');const b=$('pdfOut').getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,b.right-p.offsetWidth))+'px';p.style.top=(b.bottom+8)+'px';};
-$('pdfPop').onclick=e=>{const b=e.target.closest('[data-x]');if(b)exportPdf(b.dataset.x||null);};
+const PX={mode:'all',sh:'',ann:false};
+function renderPdfPop(){const p=$('pdfPop'),multi=S.sheets.length>1;if(PX.sh&&!S.sheets.some(x=>x.id===PX.sh))PX.sh='';
+  p.innerHTML=`<b class="pxh">Inhalt</b><div class="seg" role="group"><button data-m="all" aria-pressed="${PX.mode==='all'}">Ganze Tafel</button><button data-m="pdf" aria-pressed="${PX.mode==='pdf'}">Nur PDFs</button></div>
+    <small class="pxi">${PX.mode==='all'?'Tafelbild, Texte, Checkliste und alle PDFs mit Anmerkungen':'Nur die eingefügten PDFs mit deinen Anmerkungen – ohne Tafelbild, Timer, Texte'}</small>
+    ${PX.mode==='pdf'?`<label class="pxc"><input type="checkbox" id="pxAnn" ${PX.ann?'checked':''}> Nur Seiten mit Anmerkungen</label>`:''}
+    ${multi?`<b class="pxh">Blätter</b><div class="pxs"><button data-s="" aria-pressed="${!PX.sh}">Alle</button>${S.sheets.map((x,k)=>`<button data-s="${x.id}" aria-pressed="${PX.sh===x.id}" title="${esc(shLabel(x,k))}">${esc(x.name||'Blatt '+(k+1))}</button>`).join('')}</div>`:''}
+    <button class="primary pxgo" data-go="1">⤓ PDF erstellen</button>`;
+  const c=$('pxAnn');if(c)c.onchange=()=>{PX.ann=c.checked;};}
+$('pdfOut').onclick=()=>{const p=$('pdfPop');if(p.classList.contains('on')){p.classList.remove('on');return;}
+  renderPdfPop();p.classList.add('on');const b=$('pdfOut').getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,b.right-p.offsetWidth))+'px';p.style.top=(b.bottom+8)+'px';};
+$('pdfPop').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.m){PX.mode=b.dataset.m;renderPdfPop();}else if(b.dataset.s!==undefined){PX.sh=b.dataset.s;renderPdfPop();}
+  else if(b.dataset.go)exportPdf(PX.sh||null,{mode:PX.mode,annOnly:PX.mode==='pdf'&&PX.ann});};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pdfPop,#pdfOut'))$('pdfPop').classList.remove('on');});
 
 /* ---------- Vorlagen als Datei (.stunde) ----------
