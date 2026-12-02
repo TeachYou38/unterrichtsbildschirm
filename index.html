@@ -208,6 +208,14 @@ svg.pie{--gap:#fff;width:100%;height:100%;display:block;user-select:none}
 .tset .seg button{padding:.2em .7em}
 .tset a{font-size:.72rem;color:var(--accent)}
 .w.max .tsets{display:none}
+.ttop{display:flex;gap:.35rem;justify-content:center;align-items:center;flex-wrap:wrap;flex:none}
+.ttop .seg button{font-size:.74rem;padding:.22em .8em}
+.tquick{display:flex;gap:.25rem}
+.tquick button{font-size:.74rem;padding:.22em .65em}
+.tquick button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.w.running .ttop,.w.max .ttop,.w.cfg .tquick{display:none}
+.pie .hd{fill:#fff;stroke:var(--fg);stroke-width:2.5;pointer-events:none}
+svg.pie.edit{touch-action:none}
 .w.cfg .tbody{display:none}
 .w.cfg .tsets{flex:1;min-height:0;overflow:auto;border-top:0;padding-top:0}
 .tcol{display:flex;flex-direction:column;gap:.3rem}
@@ -432,11 +440,11 @@ const T={
   plan:{t:'Checkliste',c:'var(--lo-o)',one:1,edit:1,d:[2,4,24,60],
     html:()=>`<ul class="plan" id="plan"></ul><button class="addbtn" id="planAdd">+ Punkt hinzufügen</button>`,init:initPlan},
   timer:{t:'Timer',c:'var(--lo-b)',one:1,d:[28,4,40,58],
-    html:()=>`<div class="tbody"><div class="tring"><svg class="pie" id="pie" viewBox="0 0 400 400" aria-hidden="true"></svg></div>
+    html:()=>`<div class="ttop"><div class="seg tmode" role="group" aria-label="Timer-Modus"><button id="tmSingle">Einzeltimer</button><button id="tmPlan">Stundenablauf</button></div><span class="tquick" id="tQuick"></span></div>
+      <div class="tbody"><div class="tring"><svg class="pie" id="pie" viewBox="0 0 400 400" aria-hidden="true"></svg></div>
       <div class="tinfo"><div class="tname" id="tName"></div><div class="clock num" id="tClock">0:00</div><div class="tnext" id="tNext"></div></div></div>
       <div class="tctl"><button class="primary" id="tGo" title="Start / Pause (Leertaste)">▶ Start</button><button id="tMinus" title="1 Minute weniger">−1</button><button id="tPlus" title="1 Minute mehr">+1</button><button id="tSkip" title="Nächste Phase">Weiter ⏭</button><button id="tReset" title="Zurücksetzen">↺</button><button class="icon" id="tCfg" title="Einstellungen" aria-label="Einstellungen" aria-pressed="false">⚙</button></div>
       <div class="tsets">
-        <div class="tset"><div class="seg" role="group" aria-label="Timer-Modus"><button id="tmSingle">Ein Timer</button><button id="tmPlan">Stundenablauf</button></div></div>
         <div class="tcol" id="tSetSingle"></div>
         <div class="tcol" id="tSetPlan"></div>
         <div class="tset"><span class="hint" style="font-size:.72rem">Signalton</span><select id="snd" aria-label="Signalton"></select><button id="sndTest" title="Ton anhören">▶</button></div>
@@ -673,6 +681,7 @@ function drawPie(svg,phases,opt={}){
     acc+=p.sec;});
   if(el>=0){const a=Math.min(el,total)/total*360;const [x1,y1]=pt(a,RI);const [x2,y2]=pt(a,RR+8);
     out+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--fg)" stroke-width="3" stroke-linecap="round"/>`;}
+  if(opt.handles&&phases.length>1){let a=0;for(let k=0;k<phases.length-1;k++){a+=phases[k].sec;const [hx,hy]=pt(a/total*360,RR-18);out+=`<circle class="hd" cx="${hx}" cy="${hy}" r="8"/>`;}}
   out+=`<circle cx="${CX}" cy="${CY}" r="${RI-4}" fill="#fff" stroke="var(--line)"/>`;
   out+=`<path d="M${CX-9},${CY-RR-6}L${CX+9},${CY-RR-6}L${CX},${CY-RR+7}Z" fill="var(--muted)"/>`;
   svg.innerHTML=out;}
@@ -713,7 +722,7 @@ function loop(){cancelAnimationFrame(raf);if(R&&!R.finished&&!R.paused){const p=
   drawT();if(R&&!R.finished&&!R.paused)raf=requestAnimationFrame(loop);}
 function drawT(){if(!$('tClock'))return;const single=S.tm.mode==='single';const P=R?R.P:phases();const idx=R?R.idx:0;const p=P[idx];const e=R?el():0;
   const total=P.reduce((a,x)=>a+x.sec,0);let before=0;for(let k=0;k<idx;k++)before+=P[k].sec;
-  drawPie($('pie'),P,{elapsed:R?(R.finished?total:before+Math.min(e,p.sec)):-1,noLabels:single});
+  drawPie($('pie'),P,{elapsed:R?(R.finished?total:before+Math.min(e,p.sec)):-1,noLabels:single,handles:!single&&!R});$('pie').classList.toggle('edit',!single&&!R);
   const rem=R?(R.finished?0:p.sec-e):p.sec;const ck=$('tClock');
   if(R&&R.finished){ck.textContent='Fertig';ck.className='clock done';}
   else if(R&&R.waiting){ck.textContent='+'+fmt(e-p.sec);ck.className='clock num over';}
@@ -727,6 +736,7 @@ function drawT(){if(!$('tClock'))return;const single=S.tm.mode==='single';const 
     $('tSkip').style.display=!single&&R&&!R.finished?'':'none';$('tSkip').classList.toggle('primary',!!(R&&R.waiting));
     $('tReset').style.display=R?'':'none';
     $('tmSingle').setAttribute('aria-pressed',single);$('tmPlan').setAttribute('aria-pressed',!single);
+    {const tot=Math.round(total/60),Q=single?[5,10,15,20]:[45,90];$('tQuick').innerHTML=Q.map(m=>`<button data-tot="${m}" aria-pressed="${tot===m}" title="${single?'Timer auf':'Ablauf auf insgesamt'} ${m} Minuten">${m} min</button>`).join('');}
     $('tSetSingle').style.display=single?'':'none';$('tSetPlan').style.display=single?'none':'';
     const w=$('tClock').closest('.w');w&&w.classList.toggle('running',!!R&&!R.finished);}}
 function tGo(){if(!R)tStart();else if(R.finished)tReset();else if(R.waiting)tNext();else if(R.paused){R.t0=tnow();R.paused=false;reqWake();loop();}else{R.base=el();R.paused=true;loop();}}
@@ -734,6 +744,9 @@ function tAdd(d){if(!R){if(S.tm.mode==='single'){S.tm.sec=Math.max(60,S.tm.sec+d
   if(R.finished)return;const p=R.P[R.idx];
   if(R.waiting&&d>0){R.base=el();p.sec=Math.ceil(R.base)+60;R.waiting=false;if(!R.paused)R.t0=tnow();loop();return;}
   p.sec=Math.max(Math.ceil(el())+5,p.sec+d*60);loop();}
+function scaleTo(min){const P=S.tm.phases,tot=P.reduce((s,p)=>s+p.sec,0)||1,T=min*60;
+  P.forEach(p=>{p.sec=Math.max(60,Math.round(p.sec*T/tot/60)*60);});const diff=T-P.reduce((s,p)=>s+p.sec,0);
+  const big=P.reduce((b,p)=>p.sec>b.sec?p:b,P[0]);big.sec=Math.max(60,big.sec+diff);}
 function setTMode(m){if(S.tm.mode===m)return;if(R&&!R.finished&&!confirm('Laufenden Timer beenden?'))return;S.tm.mode=m;save();R=null;relWake();lastSig='';renderTSet();drawT();}
 const durBox=(sec,i)=>`<span class="pdur"><button data-a="m" data-i="${i}" aria-label="1 Minute weniger">−</button><input data-a="v" data-i="${i}" value="${fmt(sec)}" aria-label="Dauer (Minuten oder mm:ss)"><button data-a="p" data-i="${i}" aria-label="1 Minute mehr">+</button></span>`;
 const dotBox=(c,i)=>`<label class="pdot" style="--c:${c}" title="Farbe wählen"><input type="color" data-a="c" data-i="${i}" value="${/^#[0-9a-f]{6}$/i.test(c)?c:'#378add'}"></label>`;
@@ -755,6 +768,22 @@ function initTimer(el){
   $('tCfg').onclick=()=>{const on=el.classList.toggle('cfg');$('tCfg').setAttribute('aria-pressed',on);};
   $('tGo').onclick=tGo;$('tReset').onclick=tReset;$('tPlus').onclick=()=>tAdd(1);$('tMinus').onclick=()=>tAdd(-1);$('tSkip').onclick=tNext;
   $('tmSingle').onclick=()=>setTMode('single');$('tmPlan').onclick=()=>setTMode('plan');
+  $('tQuick').onclick=e=>{const b=e.target.closest('[data-tot]');if(!b||R)return;const m=+b.dataset.tot;
+    if(S.tm.mode==='single'){S.tm.sec=m*60;}else scaleTo(m);save();lastSig='';renderTSet();drawT();};
+  /* Phasengrenzen im Kreis ziehen (Stundenablauf, solange der Timer nicht läuft) */
+  const svg=$('pie');let pd=null;
+  const editable=()=>S.tm.mode==='plan'&&!R&&S.tm.phases.length>1;
+  const ang=e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*400-CX,y=(e.clientY-r.top)/r.height*400-CY;return{a:(Math.atan2(x,-y)*180/Math.PI+360)%360,d:Math.hypot(x,y)};};
+  const nearest=a=>{const P=S.tm.phases,tot=P.reduce((s,p)=>s+p.sec,0);let acc=0,k=-1,bd=10;
+    for(let i=0;i<P.length-1;i++){acc+=P[i].sec;const diff=Math.abs(((a-acc/tot*360+540)%360)-180);if(diff<bd){bd=diff;k=i;}}return{k,tot};};
+  svg.addEventListener('pointerdown',e=>{if(!editable())return;const {a,d}=ang(e);if(d<RI||d>RR+20)return;const n=nearest(a);if(n.k<0)return;
+    e.preventDefault();e.stopPropagation();svg.setPointerCapture(e.pointerId);pd=n;svg.style.cursor='grabbing';});
+  svg.addEventListener('pointermove',e=>{const {a,d}=ang(e);
+    if(!pd){svg.style.cursor=editable()&&d>=RI&&d<=RR+20&&nearest(a).k>=0?'grab':'';return;}
+    const P=S.tm.phases,k=pd.k;let before=0;for(let i=0;i<k;i++)before+=P[i].sec;const pair=P[k].sec+P[k+1].sec;
+    const nk=clamp(Math.round((a/360*pd.tot-before)/60)*60,60,pair-60);if(nk!==P[k].sec){P[k].sec=nk;P[k+1].sec=pair-nk;lastSig='';drawT();}});
+  const pEnd=()=>{if(!pd)return;pd=null;svg.style.cursor='';save();renderTSet();};
+  svg.addEventListener('pointerup',pEnd);svg.addEventListener('pointercancel',pEnd);
   const box=el.querySelector('.tsets');
   const get=i=>i==='s'?null:S.tm.phases[+i];
   const changed=(full=true)=>{save();if(!R){lastSig='';drawT();}if(full)renderTSet();};
