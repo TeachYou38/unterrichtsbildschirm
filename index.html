@@ -142,7 +142,10 @@ body.dragging iframe,body.drawing iframe{pointer-events:none}
 .wbar input.wtitle{font-size:.78rem;font-weight:650;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border:1px solid transparent;border-radius:6px;background:transparent;padding:.05em .3em;field-sizing:content;min-width:3em;max-width:70%}
 .wbar input.wtitle:hover,.wbar input.wtitle:focus{border-color:var(--line);background:var(--panel2)}
 .wbar .sp{flex:1;align-self:stretch}
-.wctl{position:absolute;right:.25rem;top:.3rem;display:flex;gap:.1rem;background:var(--panel);border-radius:999px;opacity:0;transition:opacity .15s;z-index:2}
+.wctl{position:absolute;right:.25rem;top:.3rem;display:flex;gap:.1rem;background:var(--panel);border-radius:999px;opacity:0;transition:opacity .15s;z-index:3}
+.wann{position:absolute;pointer-events:none;z-index:2}
+body.drawing.tx #ink{cursor:text}
+.txed{position:fixed;z-index:9600;background:rgb(255 255 255/.35);border:1.5px dashed #2a74c9;border-radius:4px;padding:2px;margin:0;font-weight:600;font-family:inherit;field-sizing:content;min-width:4em;min-height:1.4em;resize:none;outline:0;overflow:hidden;white-space:pre;line-height:1.25}
 .w:hover .wctl,.wctl:focus-within{opacity:1}
 @media (hover:none){.wctl{opacity:1}}
 .wbar .dot{width:.6em;height:.6em;border-radius:50%;background:var(--c);flex:none;font-size:.78rem}
@@ -505,6 +508,7 @@ const I={
   undo:ic('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),
   link:ic('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>'),
   img:ic('<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 8.5"/>'),
+  txt:ic('<path d="M4.5 20L10 4h4l5.5 16M7.2 13.5h9.6"/>'),
   pin:ic('<path d="M9 3.5h6l-1 5.5 3.5 3.5v1.5h-11V12.5L10 9z"/><path d="M12 14v6.5"/>'),
   ext:ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
 };
@@ -561,7 +565,7 @@ function mount(r){const t=T[r.type];if(!t)return;const el=document.createElement
   if(t.text){el.querySelector('.note').addEventListener('input',e=>{r.text=e.target.value;save();});el.querySelector('.wtitle').addEventListener('input',e=>{r.title=e.target.value;save();});}
   else t.init(el,r);
   if(t.edit)el.querySelector('.wtitle').addEventListener('input',e=>{r.title=e.target.value;save();});
-  applyFont(el,r);}
+  applyFont(el,r);if(r.type!=='pdf'&&r.type!=='img')initWann(el,r);}
 function front(id){const r=recOf(id);if(!r)return;let mx=Math.max(0,...S.W.map(w=>w.z||0));
   if(mx>3000){[...S.W].sort((a,b)=>(a.z||0)-(b.z||0)).forEach((w,i)=>{w.z=i+1;const e=elOf(w.id);e&&place(e,w);});mx=S.W.length;}
   if((r.z||0)<mx||S.W.filter(w=>w.z===mx).length>1){r.z=mx+1;place(elOf(id),r);save();}}
@@ -571,13 +575,13 @@ function addW(type,extra={},pos=null){const t=T[type];
   else while(S.W.some(o=>onSheet(o)&&Math.abs(o.x-x)<1&&Math.abs(o.y-y)<1)){x=clamp(x+3,0,100-w);y=clamp(y+4,0,100-h);if(x>=100-w&&y>=100-h)break;}
   const r={id:nid(),type,x,y,w,h,z:Math.max(0,...S.W.map(o=>o.z||0))+1,sh:S.cur,...extra};S.W.push(r);mount(r);save();updDock();
   const ta=elOf(r.id).querySelector('.note,.vform input');if(ta)ta.focus();return r;}
-function removeW(id){const r=recOf(id);if(!r)return;if(r.type==='img'&&!r.fid){IDB.del('kv','ann:'+annKey(r)).catch(()=>{});delete ANN[annKey(r)];}if(r.type==='timer'&&R){tReset();}
+function removeW(id){const r=recOf(id);if(!r)return;if(!r.fid){IDB.del('kv','ann:'+annKey(r)).catch(()=>{});delete ANN[annKey(r)];}if(r.type==='timer'&&R){tReset();}
   if(r.fid&&!S.W.some(w=>w!==r&&w.fid===r.fid)){IDB.del('files',r.fid).catch(()=>{});IDB.del('kv','ann:'+r.fid).catch(()=>{});delete ANN[r.fid];const d=PDFS.get(r.id);if(d){try{d.doc.destroy();}catch(e){}PDFS.delete(r.id);}}
   const el=elOf(id);if(el&&el.classList.contains('max'))unmax();el&&el.remove();S.W=S.W.filter(w=>w.id!==id);save();updDock();}
 function updEmpty(){$('empty').style.display=S.W.some(onSheet)||(typeof INK!=='undefined'&&INK.length)?'none':'';}
 function updDock(){updEmpty();$('dock').querySelectorAll('[data-add]').forEach(b=>b.classList.toggle('on',S.W.some(w=>w.type===b.dataset.add&&onSheet(w))));}
 const COLS=['#1d2330','#E24B4A','#EF9F27','#f2c94c','#639922','#ffffff','#9aa1ab','#2ec4c4','#378ADD','#8b6fc9','#e8559a'];
-const TOOLS=[['pen','Stift'],['hl','Textmarker'],['line','Linie'],['arrow','Pfeil'],['rect','Rechteck'],['circle','Kreis'],['ellipse','Oval'],['eraser','Radierer']];
+const TOOLS=[['pen','Stift'],['hl','Textmarker'],['txt','Text'],['line','Linie'],['arrow','Pfeil'],['rect','Rechteck'],['circle','Kreis'],['ellipse','Oval'],['eraser','Radierer']];
 const SHAPES=['line','arrow','rect','circle','ellipse'];const BEND=['line','arrow'];
 $('dock').innerHTML=`<div class="modesw" role="group" aria-label="Modus"><button id="mOp" title="Bedienen – Fenster verschieben und benutzen" aria-label="Bedienen">${I.cursor}</button><button id="mDraw" title="Zeichnen (Taste Z)" aria-label="Zeichnen">${I.draw}</button></div><span class="sep"></span>
   <div class="dgrp" id="dTools">${DOCK.map(k=>`<button data-add="${k}" style="--c:${T[k].c}" title="${T[k].t} einfügen">${I[k]}<span>${T[k].t}</span></button>`).join('')}
@@ -924,15 +928,23 @@ const ANN={},annTimers={};
 const annList=(fid,page,create)=>{const a=ANN[fid]||(ANN[fid]={});if(!a[page]&&create)a[page]=[];return a[page]||[];};
 function saveAnn(fid){clearTimeout(annTimers[fid]);annTimers[fid]=setTimeout(()=>IDB.put('kv','ann:'+fid,ANN[fid]||{}).catch(()=>{}),400);}
 const annKey=r=>r.fid||('u'+r.id);
-function redrawAnn(fid){board.querySelectorAll('.w[data-type=pdf],.w[data-type=img]').forEach(w=>{const r=recOf(w.dataset.id);if(r&&annKey(r)===fid&&w._ann)w._ann();});}
+function redrawAnn(fid){board.querySelectorAll('.w').forEach(w=>{const r=recOf(w.dataset.id);if(r&&annKey(r)===fid&&w._ann)w._ann();});}
 const elUnder=(x,y)=>{ink.style.pointerEvents='none';const t=document.elementFromPoint(x,y);ink.style.pointerEvents='';return t;};
-function pdfSurfaceAt(x,y){let el=null,bz=-1;
-  board.querySelectorAll('.w[data-type=pdf],.w[data-type=img]').forEach(w=>{if(!w._ann||w.offsetParent===null)return;const c=w.querySelector('.pgc'),v=w.querySelector('.pdfv,.imgv');if(!c)return;
-    const a=c.getBoundingClientRect(),b=v.getBoundingClientRect();if(x<Math.max(a.left,b.left)||x>Math.min(a.right,b.right)||y<Math.max(a.top,b.top)||y>Math.min(a.bottom,b.bottom))return;
-    const z=+w.style.zIndex||0;if(z>bz){bz=z;el=w;}});
-  if(!el)return null;const t=elUnder(x,y),tw=t&&t.closest&&t.closest('.w');if(tw&&tw!==el&&(+tw.style.zIndex||0)>bz)return null;/* anderes Fenster liegt darüber */
-  const r=recOf(el.dataset.id);if(!r)return null;const rect=el.querySelector('.pgc').getBoundingClientRect();if(rect.width<10)return null;
-  return{el,r,fid:annKey(r),page:r.page||1,rect,w:rect.width,h:rect.height};}
+/* Zeichenfläche unter dem Stift: oberstes Fenster (PDF-/Bildseite oder Fensterinhalt), sonst das Blatt */
+function pdfSurfaceAt(x,y){let el=null,bz=-1,sr=null;
+  board.querySelectorAll('.w:not(.off)').forEach(w=>{if(!w._ann)return;const pg=w.dataset.type==='pdf'||w.dataset.type==='img',c=w.querySelector(pg?'.pgc':'.wann');if(!c)return;
+    const a=c.getBoundingClientRect(),b=pg?w.querySelector('.pdfv,.imgv').getBoundingClientRect():a;if(x<Math.max(a.left,b.left)||x>Math.min(a.right,b.right)||y<Math.max(a.top,b.top)||y>Math.min(a.bottom,b.bottom))return;
+    const z=+w.style.zIndex||0;if(z>bz){bz=z;el=w;sr=a;}});
+  if(!el)return null;const t=elUnder(x,y),tw=t&&t.closest&&t.closest('.w');if(tw&&tw!==el&&(+tw.style.zIndex||0)>bz)return null;
+  const r=recOf(el.dataset.id);if(!r||sr.width<10)return null;
+  return{el,r,fid:annKey(r),page:r.type==='pdf'?(r.page||1):1,rect:sr,w:sr.width,h:sr.height};}
+function annDraw(c,key,page,live){if(!c||!c.width)return;const W=parseFloat(c.style.width),H=parseFloat(c.style.height),k=c.width/W,ctx=c.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.setTransform(k,0,0,k,0,0);annList(key,page).forEach(s=>strokeOn(ctx,s,W,H));if(live)strokeOn(ctx,live,W,H);}
+/* Zeichenebene über jedem Fenster (Timer, Ampel, QR-Code …): Anmerkungen relativ zum Fensterinhalt */
+function initWann(el,r){const key=annKey(r),wb=el.querySelector('.wb'),c=document.createElement('canvas');c.className='wann';el.appendChild(c);
+  const lay=()=>{const w=wb.clientWidth,h=wb.clientHeight,d=devicePixelRatio||1;if(w<5||h<5)return;Object.assign(c.style,{left:wb.offsetLeft+'px',top:wb.offsetTop+'px',width:w+'px',height:h+'px'});c.width=Math.round(w*d);c.height=Math.round(h*d);el._ann();};
+  el._ann=live=>annDraw(c,key,1,live);new ResizeObserver(lay).observe(wb);
+  IDB.get('kv','ann:'+key).then(a=>{if(a&&typeof a==='object'){ANN[key]=a;el._ann();}}).catch(()=>{});}
 function inkSize(){const d=devicePixelRatio||1,w=BW(),h=BH();if(!w||!h)return;ink.width=base.width=Math.round(w*d);ink.height=base.height=Math.round(h*d);inkBase();inkRender();}
 function strokeOn(ctx,s,W,H){const u=H/500,w=s.s*1.6*u;ctx.save();ctx.strokeStyle=s.c;ctx.fillStyle=s.c;ctx.lineCap='round';ctx.lineJoin='round';
   const P=s.p.map(q=>[q[0]*W,q[1]*H,q[2]]);
@@ -945,6 +957,7 @@ function strokeOn(ctx,s,W,H){const u=H/500,w=s.s*1.6*u;ctx.save();ctx.strokeStyl
   else if(s.t==='rect'){ctx.lineWidth=w;ctx.strokeRect(Math.min(P[0][0],P[1][0]),Math.min(P[0][1],P[1][1]),Math.abs(P[1][0]-P[0][0]),Math.abs(P[1][1]-P[0][1]));}
   else if(s.t==='circle'){ctx.lineWidth=w;ctx.beginPath();ctx.arc(P[0][0],P[0][1],Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1]),0,Math.PI*2);ctx.stroke();}
   else if(s.t==='ellipse'){ctx.lineWidth=w;ctx.beginPath();ctx.ellipse((P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2,Math.abs(P[1][0]-P[0][0])/2,Math.abs(P[1][1]-P[0][1])/2,0,0,Math.PI*2);ctx.stroke();}
+  else if(s.t==='txt'){if(!s.ed){const px=s.f*H;ctx.font=`600 ${px}px ${TXF}`;ctx.textBaseline='top';(s.text||'').split('\n').forEach((l,i)=>ctx.fillText(l,P[0][0],P[0][1]+i*px*1.25));}}
   else if(P.length===1){ctx.beginPath();ctx.arc(P[0][0],P[0][1],w/2,0,7);ctx.fill();}
   else{let px=P[0][0],py=P[0][1];
     for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;ctx.lineWidth=s.pr?w*(.35+1.3*(a[2]??.5)):w;ctx.beginPath();ctx.moveTo(px,py);ctx.quadraticCurveTo(a[0],a[1],mx,my);ctx.stroke();px=mx;py=my;}
@@ -986,7 +999,10 @@ const INKS={},inkT={};
 function saveInk(){const id=S.cur,arr=INK;INKS[id]=arr;clearTimeout(inkT[id]);inkT[id]=setTimeout(()=>IDB.put('kv','ink:'+id,arr).catch(()=>{}),400);}
 const loadInk=id=>INKS[id]?Promise.resolve(INKS[id]):IDB.get('kv','ink:'+id).then(v=>Array.isArray(v)?v:(id==='s1'?IDB.get('kv','ink').then(o=>Array.isArray(o)?o:[]):[])).catch(()=>[]).then(v=>INKS[id]||(INKS[id]=v));
 const ptOf=e=>{const r=SURF?SURF.rect:ink.getBoundingClientRect();return [+((e.clientX-r.left)/r.width).toFixed(4),+((e.clientY-r.top)/r.height).toFixed(4),+(e.pointerType==='pen'?(e.pressure||.5):.5).toFixed(2)];};
-function hit(s,x,y,rad){const W=BW(),H=BH();let P=s.p.map(q=>[q[0]*W,q[1]*H]);
+const TXF=getComputedStyle(document.body).fontFamily||'sans-serif',MC=document.createElement('canvas').getContext('2d');
+function txtHit(s,x,y,rad,W,H){const px=s.f*H,L=(s.text||'').split('\n');MC.font=`600 ${px}px ${TXF}`;const w=Math.max(px,...L.map(l=>MC.measureText(l).width)),x0=s.p[0][0]*W,y0=s.p[0][1]*H;
+  return x>=x0-rad&&x<=x0+w+rad&&y>=y0-rad&&y<=y0+L.length*px*1.25+rad;}
+function hit(s,x,y,rad){const W=BW(),H=BH();if(s.t==='txt')return txtHit(s,x,y,rad,W,H);let P=s.p.map(q=>[q[0]*W,q[1]*H]);
   if(s.t==='rect'){const [a,b]=P;P=[[a[0],a[1]],[b[0],a[1]],[b[0],b[1]],[a[0],b[1]],[a[0],a[1]]];}
   else if(BEND.includes(s.t)&&s.q){const [a,b]=P,q=[s.q[0]*W,s.q[1]*H];P=[];for(let k=0;k<=24;k++){const t=k/24,u=1-t;P.push([u*u*a[0]+2*u*t*q[0]+t*t*b[0],u*u*a[1]+2*u*t*q[1]+t*t*b[1]]);}}
   else if(s.t==='circle'||s.t==='ellipse'){const [a,b]=P;let cx,cy,rx,ry;
@@ -1011,7 +1027,19 @@ function straightenHl(s){if(s.p.length<3)return;const W=BW(),H=BH(),P=s.p.map(q=
   s.p=[[+(A[0]/W).toFixed(4),+(A[1]/H).toFixed(4),.5],[+(B[0]/W).toFixed(4),+(B[1]/H).toFixed(4),.5]];}
 const snapS=s=>({p:s.p.map(q=>[...q]),q:s.q?[...s.q]:null,c:s.c,s:s.s});
 const r4=v=>+v.toFixed(4);
-ink.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('drawing'))return;
+/* Textfeld zum Beschriften (Werkzeug „Text“) */
+let TXE=null;
+function txtOpen(s,tgt,isNew){const R=tgt.rect(),px=s.f*R.height,ta=document.createElement('textarea');ta.className='txed';ta.value=s.text||'';ta.spellcheck=false;
+  Object.assign(ta.style,{left:(R.left+s.p[0][0]*R.width-3.5)+'px',top:(R.top+s.p[0][1]*R.height-3.5)+'px',fontSize:px+'px',color:s.c,fontFamily:TXF});
+  document.body.appendChild(ta);s.ed=1;tgt.redraw();TXE={s,tgt,isNew,ta,old:s.text||''};setTimeout(()=>ta.focus(),0);
+  ta.addEventListener('keydown',e=>{if(e.key==='Escape'||(e.key==='Enter'&&(e.ctrlKey||e.metaKey))){e.preventDefault();txtCommit();}});
+  ta.addEventListener('blur',()=>setTimeout(()=>{if(TXE&&TXE.ta===ta)txtCommit();},0));}
+function txtCommit(){const E=TXE;if(!E)return;TXE=null;const {s,tgt,isNew,ta,old}=E,v=ta.value.replace(/\s+$/,''),L=tgt.list();ta.remove();delete s.ed;
+  if(isNew){if(v){s.text=v;L.push(s);UNDO.push(tgt.board?{add:s}:{padd:{fid:tgt.key,page:tgt.page,s}});}}
+  else if(!v){const i=L.indexOf(s);if(i>=0){L.splice(i,1);UNDO.push(tgt.board?{del:[[i,s]]}:{pdel:{fid:tgt.key,page:tgt.page,del:[[i,s]]}});}}
+  else if(v!==old){UNDO.push({edit:s,old:{...snapS(s),text:old},key:tgt.key});s.text=v;}
+  tgt.save();tgt.redraw();}
+ink.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('drawing'))return;if(TXE){txtCommit();if(S.pen.t!=='txt'){e.preventDefault();return;}}
   if(e.pointerType==='pen')penSeen=true;else if(e.pointerType==='touch'&&penSeen)return;
   if(e.button>0)return;e.preventDefault();
   const under=elUnder(e.clientX,e.clientY),pb=under&&under.closest&&under.closest('.pdfbar [data-p]');if(pb){pb.click();return;}/* Blättern auch im Zeichenmodus */
@@ -1019,6 +1047,11 @@ ink.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('dra
   const t=S.pen.t;SURF=null;
   {const r0=ink.getBoundingClientRect(),bx=e.clientX-r0.left,by=e.clientY-r0.top;
     if(!(SHAPES.includes(t)&&(selHandleAt(bx,by)||handleAt(bx,by))))SURF=pdfSurfaceAt(e.clientX,e.clientY);}
+  if(t==='txt'){const sf=SURF;SURF=null;
+    const tgt=sf?{key:sf.fid,page:sf.page,list:()=>annList(sf.fid,sf.page,true),rect:()=>sf.el.querySelector(sf.r.type==='pdf'||sf.r.type==='img'?'.pgc':'.wann').getBoundingClientRect(),redraw:()=>sf.el._ann(),save:()=>saveAnn(sf.fid)}
+      :{board:true,list:()=>INK,rect:()=>ink.getBoundingClientRect(),redraw:()=>{inkBase();inkRender();},save:saveInk};
+    const R=tgt.rect(),x=e.clientX-R.left,y=e.clientY-R.top,ex=tgt.list().slice().reverse().find(q=>q.t==='txt'&&txtHit(q,x,y,4,R.width,R.height));
+    if(ex)txtOpen(ex,tgt,false);else txtOpen({t:'txt',p:[[r4(x/R.width),r4(y/R.height),.5]],c:S.pen.c,s:S.pen.s,f:+((10+S.pen.s*7)/R.height).toFixed(4),text:''},tgt,true);return;}
   if(SURF){if(t==='eraser'){erasing=true;eraseAt(e);return;}
     const p=ptOf(e);cur={t,c:S.pen.c,s:S.pen.s,pr:e.pointerType==='pen',p:SHAPES.includes(t)?[p,p]:[p]};SURF.el._ann(cur);return;}
   if(t==='eraser'){erasing=true;eraseAt(e);return;}
@@ -1066,16 +1099,16 @@ function inkUndo(){const a=UNDO.pop();if(!a)return;
   else if(a.del)a.del.forEach(([i,s])=>INK.splice(Math.min(i,INK.length),0,s));
   else if(a.clear!==undefined&&a.clear!==null&&!a.padd)INK=a.clear;
   else if(a.bend)a.bend.q=a.old;
-  else if(a.edit){Object.assign(a.edit,{p:a.old.p,q:a.old.q,c:a.old.c,s:a.old.s});}
+  else if(a.edit){Object.assign(a.edit,{p:a.old.p,q:a.old.q,c:a.old.c,s:a.old.s});if(a.old.text!==undefined)a.edit.text=a.old.text;if(a.key){saveAnn(a.key);redrawAnn(a.key);}}
   else if(a.padd){const L=annList(a.padd.fid,a.padd.page),i=L.lastIndexOf(a.padd.s);if(i>=0)L.splice(i,1);saveAnn(a.padd.fid);redrawAnn(a.padd.fid);}
   else if(a.pdel){const L=annList(a.pdel.fid,a.pdel.page,true);a.pdel.del.forEach(([i,s])=>L.splice(Math.min(i,L.length),0,s));saveAnn(a.pdel.fid);redrawAnn(a.pdel.fid);}
   if(a.pclear){Object.keys(a.pclear).forEach(f=>{ANN[f]=a.pclear[f];saveAnn(f);redrawAnn(f);});}
   if(sel&&!INK.includes(sel))sel=null;inkBase();inkRender();saveInk();}
-function setMode(draw){document.body.classList.toggle('drawing',draw);$('mOp').setAttribute('aria-pressed',!draw);$('mDraw').setAttribute('aria-pressed',draw);
+function setMode(draw){if(TXE)txtCommit();document.body.classList.toggle('drawing',draw);$('mOp').setAttribute('aria-pressed',!draw);$('mDraw').setAttribute('aria-pressed',draw);
   $('dTools').hidden=draw;$('dDraw').hidden=!draw;$('bgPop').classList.remove('on');if(draw)unmax();renderPen();}
 /* Strichstärke stufenlos (Regler 0–100, exponentiell auf 0,3–8) und Farbe/Stärke pro Werkzeug */
 const SZMIN=.3,SZMAX=8,sz2v=s=>Math.round(Math.log(s/SZMIN)/Math.log(SZMAX/SZMIN)*100),v2sz=v=>+(SZMIN*Math.pow(SZMAX/SZMIN,v/100)).toFixed(2);
-const PEN_DEF={pen:['#1d2330',1],hl:['#f2c94c',2],line:['#1d2330',1.5],arrow:['#E24B4A',1.5],rect:['#378ADD',1.5],circle:['#378ADD',1.5],ellipse:['#639922',1.5]};
+const PEN_DEF={pen:['#1d2330',1],txt:['#1d2330',2],hl:['#f2c94c',2],line:['#1d2330',1.5],arrow:['#E24B4A',1.5],rect:['#378ADD',1.5],circle:['#378ADD',1.5],ellipse:['#639922',1.5]};
 if(!S.pens||typeof S.pens!=='object')S.pens={};
 function rememberPen(){if(S.pen.t!=='eraser')S.pens[S.pen.t]={c:S.pen.c,s:S.pen.s};}
 function selTool(t){rememberPen();S.pen.t=t;if(t!=='eraser'){const m=S.pens[t]||{c:PEN_DEF[t][0],s:PEN_DEF[t][1]};S.pen.c=m.c;S.pen.s=m.s;}if(!SHAPES.includes(t))sel=null;}
@@ -1088,7 +1121,7 @@ function renderPen(){document.querySelectorAll('[data-tool]').forEach(b=>b.setAt
   const er=S.pen.t==='eraser',col=er?'#9aa1ab':S.pen.c,t=S.pen.t;
   for(const [id,f] of [['dSizeP',.55],['szPrevP',1]]){const pth=$(id);if(!pth)continue;pth.setAttribute('stroke',col);pth.setAttribute('stroke-width',(prevW(t,S.pen.s)*f).toFixed(1));pth.setAttribute('stroke-opacity',t==='hl'?.4:1);}
   $('dColBtn').style.setProperty('--pc',col);$('szRange').value=sz2v(S.pen.s);
-  document.body.classList.toggle('er',S.pen.t==='eraser');ink.style.cursor='';inkRender();}
+  document.body.classList.toggle('er',S.pen.t==='eraser');document.body.classList.toggle('tx',S.pen.t==='txt');ink.style.cursor='';inkRender();}
 $('mOp').onclick=()=>setMode(false);$('mDraw').onclick=()=>setMode(true);
 $('dDraw').onclick=e=>{const t=e.target.closest('[data-tool]'),c=e.target.closest('[data-col]');
   if(t){selTool(t.dataset.tool);renderPen();save();}else if(c)setColor(c.dataset.col);};
@@ -1103,7 +1136,7 @@ $('colPopOwn').addEventListener('input',e=>setColor(e.target.value));
 $('dColBtn').onclick=()=>{const p=$('colPop');if(p.classList.contains('on')){p.classList.remove('on');return;}$('szPop').classList.remove('on');renderPen();popAbove(p,$('dColBtn'));};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#szPop,#dSize'))$('szPop').classList.remove('on');if(!e.target.closest('#colPop,#dColBtn'))$('colPop').classList.remove('on');});
 $('dUndo').onclick=inkUndo;
-$('dInkClr').onclick=()=>{const vis=new Set(S.W.filter(w=>onSheet(w)&&(w.fid||w.type==='img')).map(annKey)),pf=Object.keys(ANN).filter(f=>vis.has(f)&&Object.values(ANN[f]).some(l=>l.length));if(!INK.length&&!pf.length)return;
+$('dInkClr').onclick=()=>{const vis=new Set(S.W.filter(onSheet).map(annKey)),pf=Object.keys(ANN).filter(f=>vis.has(f)&&Object.values(ANN[f]).some(l=>l.length));if(!INK.length&&!pf.length)return;
   const pclear={};pf.forEach(f=>{pclear[f]=ANN[f];ANN[f]={};saveAnn(f);redrawAnn(f);});UNDO.push({clear:INK,pclear});INK=[];sel=null;inkBase();inkRender();saveInk();};
 new ResizeObserver(inkSize).observe(board);
 loadInk(S.cur).then(v=>{if(!INK.length||INK===INKS[S.cur]){INK=v;inkBase();inkRender();}});
@@ -1112,7 +1145,7 @@ loadInk(S.cur).then(v=>{if(!INK.length||INK===INKS[S.cur]){INK=v;inkBase();inkRe
 function applySheet(){board.querySelectorAll('.w').forEach(el=>{const r=recOf(el.dataset.id);el.classList.toggle('off',!r||!onSheet(r));el.classList.toggle('pin',!!(r&&r.pin));if(el.classList.contains('off'))el.classList.remove('max','act');});
   if(!board.querySelector('.w.max'))document.body.classList.remove('has-max');
   document.body.classList.toggle('multi',S.sheets.length>1);applyBg();updDock();renderSheets();}
-async function goSheet(id,{anim=true,keepUndo=false}={}){if(id===S.cur||!S.sheets.some(x=>x.id===id))return;
+async function goSheet(id,{anim=true,keepUndo=false}={}){if(id===S.cur||!S.sheets.some(x=>x.id===id))return;if(TXE)txtCommit();
   INKS[S.cur]=INK;cur=null;sel=null;bend=null;edit=null;SURF=null;if(!keepUndo)UNDO=[];$('shPop').classList.remove('on');
   S.cur=id;save();INK=INKS[id]||[];applySheet();inkBase();inkRender();
   if(anim){board.classList.remove('shin');void board.offsetWidth;board.classList.add('shin');}
@@ -1129,6 +1162,7 @@ function stepSheet(d){const x=S.sheets[shIdx()+d];if(x)goSheet(x.id);}
 async function dupSheet(){const src=curSheet(),id='s'+nid();INKS[S.cur]=INK;
   const nw=[];for(const w of S.W.filter(w=>!w.pin&&w.sh===src.id&&!T[w.type].one)){const c=JSON.parse(JSON.stringify(w));c.id=nid();c.sh=id;
     if(w.fid){try{const b=await IDB.get('files',w.fid);if(!b)continue;c.fid='f'+nid();await IDB.put('files',c.fid,b);if(ANN[w.fid]){ANN[c.fid]=JSON.parse(JSON.stringify(ANN[w.fid]));await IDB.put('kv','ann:'+c.fid,ANN[c.fid]);}}catch(e){continue;}}
+    else if(ANN[annKey(w)]){ANN[annKey(c)]=JSON.parse(JSON.stringify(ANN[annKey(w)]));IDB.put('kv','ann:'+annKey(c),ANN[annKey(c)]).catch(()=>{});}
     nw.push(c);}
   S.sheets.splice(shIdx()+1,0,{id,bg:src.bg||'white',name:src.name?src.name+' (Kopie)':undefined});
   INKS[id]=JSON.parse(JSON.stringify(INK));IDB.put('kv','ink:'+id,INKS[id]).catch(()=>{});
@@ -1414,6 +1448,7 @@ async function buildPdf(only,O={}){const pdfOnly=O.mode==='pdf';const {PDFDocume
       /* drawSvgPath spiegelt die y-Achse; daher y negiert übergeben */
       const dp=(d,o)=>pg.drawSvgPath(d.replace(/(-?\d+\.?\d*) (-?\d+\.?\d*)/g,(m,a,b)=>a+' '+f(-b)),{...base,...o});
       if(s.t==='hl'){dp('M'+P.map(q=>M(q[0],q[1])).join(' L'),{borderWidth:w*5,borderOpacity:.32});}
+      else if(s.t==='txt'){const sz=s.f*bh;(s.text||'').split('\n').forEach((l,i)=>{const q=T(P[0][0],P[0][1]+s.f*(i*1.25+.82));try{pg.drawText(safe(FB,l),{x:q[0],y:q[1],size:sz,font:FB,color:col,rotate:PDFLib.degrees(rot)});}catch(e){}});}
       else if(s.t==='rect'){const a=P[0],b=P[1];dp(`M${M(a[0],a[1])} L${M(b[0],a[1])} L${M(b[0],b[1])} L${M(a[0],b[1])} Z`,{borderWidth:w});}
       else if(s.t==='circle'||s.t==='ellipse'){const a=P[0],b=P[1];let cx,cy,rx,ry;
         if(s.t==='circle'){cx=a[0];cy=a[1];const r=Math.hypot((b[0]-a[0])*bw,(b[1]-a[1])*bh);rx=r/bw;ry=r/bh;}else{cx=(a[0]+b[0])/2;cy=(a[1]+b[1])/2;rx=Math.abs(b[0]-a[0])/2;ry=Math.abs(b[1]-a[1])/2;}
@@ -1479,7 +1514,8 @@ async function tplBlob(){INKS[S.cur]=INK;const inks={};for(const x of S.sheets)i
   const files=[],parts=[],ann={};let off=0;
   for(const f of [...new Set(S.W.filter(w=>w.fid).map(w=>w.fid))]){const b=await IDB.get('files',f).catch(()=>null);if(!b)continue;
     files.push({fid:f,type:b.type||'',off,len:b.size});parts.push(b);off+=b.size;
-    const a=ANN[f]||await IDB.get('kv','ann:'+f).catch(()=>null);if(a&&Object.keys(a).length)ann[f]=a;}
+}
+  for(const w of S.W){const k=annKey(w);if(w.fid&&!files.some(f=>f.fid===w.fid))continue;const a=ANN[k]||await IDB.get('kv','ann:'+k).catch(()=>null);if(a&&Object.keys(a).length)ann[k]=a;}
   const state={topic:S.topic,plan:S.plan.map(x=>({...x,d:false})),tm:S.tm,snd:S.snd,qr:S.qr,ampel:S.ampel,wf:S.wf,bg:S.bg,sheets:S.sheets,cur:S.sheets[0].id,W:S.W.filter(w=>!w.fid||files.some(f=>f.fid===w.fid))};
   const hb=new TextEncoder().encode(JSON.stringify({app:'unterrichtsbildschirm',v:1,saved:new Date().toISOString(),state,inks,ann,files}));
   return new Blob([MAGIC,hb.length+'\n',hb,...parts],{type:'application/octet-stream'});}
@@ -1502,6 +1538,7 @@ async function openTpl(file){let H,buf,base;
     for(const x of S.sheets)await IDB.del('kv','ink:'+x.id).catch(()=>{});await IDB.del('kv','ink').catch(()=>{});
     const map={};for(const f of H.files||[]){const nf='f'+nid();map[f.fid]=nf;
       await IDB.put('files',nf,new Blob([buf.subarray(base+f.off,base+f.off+f.len)],{type:f.type}));if(H.ann&&H.ann[f.fid])await IDB.put('kv','ann:'+nf,H.ann[f.fid]);}
+    for(const [k,a] of Object.entries(H.ann||{}))if(/^u/.test(k))await IDB.put('kv','ann:'+k,a);
     const st=H.state;st.W=(st.W||[]).filter(w=>T[w.type]&&(!w.fid||map[w.fid])).map(w=>w.fid?{...w,fid:map[w.fid]}:w);
     for(const [id,arr] of Object.entries(H.inks||{}))if(Array.isArray(arr))await IDB.put('kv','ink:'+id,arr);
     S={...S,...st,tm:{...S.tm,...(st.tm||{})},sw:{base:0,t0:0,run:false,laps:[]}};save();location.reload();}
