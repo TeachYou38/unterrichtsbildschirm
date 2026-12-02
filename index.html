@@ -214,6 +214,8 @@ svg.pie{--gap:#fff;width:100%;height:100%;display:block;user-select:none}
 .ttop{display:flex;gap:.35rem;justify-content:center;align-items:center;flex-wrap:wrap;flex:none}
 .ttop .seg button{font-size:.74rem;padding:.22em .8em}
 .tquick{display:flex;gap:.25rem}
+.phed{position:fixed;z-index:9700;transform:translate(-50%,-50%);font-size:1.1rem;font-weight:650;text-align:center;width:11rem;border:2px solid var(--accent)!important;box-shadow:0 6px 20px rgb(0 0 0/.2)}
+.w[data-type=timer] .wtitle::placeholder{color:var(--muted)}
 .tquick button{font-size:.74rem;padding:.22em .65em}
 .town{display:flex;align-items:center;gap:.2em;font-size:.74rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 .55em 0 .2em;background:var(--panel)}
 .town.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
@@ -538,7 +540,7 @@ const MXB=`<button class="icon ghost mx" title="Groß anzeigen" aria-label="Gro�
 const T={
   plan:{t:'Checkliste',c:'var(--lo-o)',one:1,edit:1,d:[2,4,24,60],
     html:()=>`<ul class="plan" id="plan"></ul><button class="addbtn" id="planAdd">+ Punkt hinzufügen</button>`,init:initPlan},
-  timer:{t:'Timer',c:'var(--lo-b)',one:1,d:[28,4,40,58],
+  timer:{t:'Timer',c:'var(--lo-b)',one:1,edit:1,d:[28,4,40,58],
     html:()=>`<div class="ttop"><div class="seg tmode" role="group" aria-label="Timer-Modus"><button id="tmSingle">Einzeltimer</button><button id="tmPlan">Stundenablauf</button></div><span class="tquick" id="tQuick"></span></div>
       <div class="tbody"><div class="tring"><svg class="pie" id="pie" viewBox="0 0 400 400" aria-hidden="true"></svg></div>
       <div class="tinfo"><div class="tname" id="tName"></div><div class="clock num" id="tClock">0:00</div><div class="tnext" id="tNext"></div></div></div>
@@ -587,7 +589,9 @@ function mount(r){const t=T[r.type];if(!t)return;const el=document.createElement
   if(r.type==='tf')el.querySelector('.note').addEventListener('blur',()=>setTimeout(()=>{if(recOf(r.id)&&!(r.text||'').trim()&&!el.contains(document.activeElement)&&!(fontTarget&&fontTarget.r===r&&$('fontPop').classList.contains('on')))removeW(r.id);},250));
   if(t.text){el.querySelector('.note').addEventListener('input',e=>{r.text=e.target.value;save();});el.querySelector('.wtitle').addEventListener('input',e=>{r.title=e.target.value;save();});}
   else t.init(el,r);
-  if(t.edit)el.querySelector('.wtitle').addEventListener('input',e=>{r.title=e.target.value;save();});
+  if(t.edit&&r.type!=='timer')el.querySelector('.wtitle').addEventListener('input',e=>{r.title=e.target.value;save();});
+  if(r.type==='timer'){const wt=el.querySelector('.wtitle');wt.value=S.tm.sname||'';wt.placeholder='Timer';wt.title='Antippen, um den Timer zu benennen';
+    wt.addEventListener('input',()=>{S.tm.sname=wt.value;save();lastSig='';drawT();const pn=document.querySelector('#tSetSingle .pn');if(pn&&pn!==document.activeElement)pn.value=wt.value;});}
   applyFont(el,r);if(r.type!=='pdf'&&r.type!=='img')initWann(el,r);}
 /* Textfeld wächst in der Höhe mit dem Text */
 function tfGrow(el,r){const ta=el.querySelector('.note');if(!ta)return;const need=ta.scrollHeight-ta.clientHeight;if(need<=1)return;
@@ -898,7 +902,15 @@ function initTimer(el){
     if(!pd){svg.style.cursor=editable()&&d>=RI&&d<=RR+20&&nearest(a).k>=0?'grab':'';return;}
     const P=S.tm.phases,k=pd.k;let before=0;for(let i=0;i<k;i++)before+=P[i].sec;const pair=P[k].sec+P[k+1].sec;
     const nk=clamp(Math.round((a/360*pd.tot-before)/60)*60,60,pair-60);if(nk!==P[k].sec){P[k].sec=nk;P[k+1].sec=pair-nk;lastSig='';drawT();}});
-  const pEnd=()=>{if(!pd)return;pd=null;svg.style.cursor='';save();renderTSet();};
+  let dragged=false;
+  const pEnd=()=>{if(!pd)return;pd=null;dragged=true;svg.style.cursor='';save();renderTSet();};
+  /* Phasenname direkt im Kreis ändern (Stundenablauf): auf das Feld tippen */
+  svg.addEventListener('click',e=>{if(dragged){dragged=false;return;}if(S.tm.mode!=='plan'||document.body.classList.contains('drawing'))return;
+    const {a,d}=ang(e);if(d<RI||d>RR)return;const P=S.tm.phases,tot=P.reduce((x,p)=>x+p.sec,0)||1;let acc=0,i=0;
+    for(;i<P.length;i++){acc+=P[i].sec;if(a<=acc/tot*360)break;}if(i>=P.length)return;
+    const inp=document.createElement('input');inp.className='phed';inp.value=P[i].name;inp.style.left=e.clientX+'px';inp.style.top=e.clientY+'px';document.body.appendChild(inp);inp.focus();inp.select();
+    let done=false;const fin=ok=>{if(done)return;done=true;const v=inp.value.trim();inp.remove();if(ok&&v){P[i].name=v;if(R&&R.P[i])R.P[i].name=v;save();lastSig='';drawT();renderTSet();}};
+    inp.addEventListener('keydown',ev=>{if(ev.key==='Enter')fin(true);else if(ev.key==='Escape')fin(false);});inp.addEventListener('blur',()=>fin(true));});
   svg.addEventListener('pointerup',pEnd);svg.addEventListener('pointercancel',pEnd);
   const box=el.querySelector('.tsets');
   const get=i=>i==='s'?null:S.tm.phases[+i];
@@ -916,7 +928,7 @@ function initTimer(el){
     else return;
     changed();});
   box.addEventListener('input',e=>{const t=e.target,a=t.dataset.a,i=t.dataset.i;
-    if(a==='n'){if(i==='s')S.tm.sname=t.value;else get(i).name=t.value;changed(false);}
+    if(a==='n'){if(i==='s'){S.tm.sname=t.value;const wt=el.querySelector('.wtitle');if(wt)wt.value=t.value;}else get(i).name=t.value;changed(false);}
     else if(a==='c'){if(i==='s')S.tm.scolor=t.value;else get(i).color=t.value;const row=t.closest('.prow');row.style.setProperty('--c',t.value);t.parentNode.style.setProperty('--c',t.value);changed(false);}});
   box.addEventListener('change',e=>{const t=e.target,a=t.dataset.a,i=t.dataset.i;
     if(a==='v'){const v=parse(t.value);if(v&&v>0){if(i==='s'){R=null;relWake();S.tm.sec=v;}else get(i).sec=v;}changed();}
