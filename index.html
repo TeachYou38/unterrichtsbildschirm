@@ -375,6 +375,8 @@ dialog::backdrop{background:rgb(20 24 30/.5)}
 .tplpop{display:none;flex-direction:column;gap:.4rem;width:21rem;max-height:70vh;overflow:auto}
 .tplpop.on{display:flex}
 .tplpop button{align-items:flex-start;font-size:.92rem;text-align:left;border-radius:.7rem;padding:.6em .9em;white-space:normal;display:flex;flex-direction:column;gap:.15rem}
+.imgpop .ibox{border:1px solid var(--line);border-radius:.7rem;padding:.6em .9em;display:flex;flex-direction:column;gap:.35rem;font-size:.92rem}
+.imgpop .ibox small{color:var(--muted);font-size:.78rem}
 .tplpop small{color:var(--muted);font-size:.78rem;font-weight:400}
 .w.off{display:none!important}
 .wpin{display:none!important}
@@ -422,6 +424,10 @@ body.multi .wpin,.w.pin .wpin{display:inline-flex!important}
 <div class="pop colpop" id="colPop" role="dialog" aria-label="Farbe wählen"></div>
 <input type="file" id="fileIn" accept="application/pdf,image/*" multiple hidden>
 <input type="file" id="tplIn" hidden>
+<input type="file" id="imgIn" accept="image/*" multiple hidden>
+<div class="pop tplpop imgpop" id="imgPop" role="dialog" aria-label="Bild einfügen"><button id="imgFile"><b>Von der Festplatte wählen …</b><small>Ein oder mehrere Bilder (JPG, PNG, GIF, WebP …)</small></button>
+<div class="ibox"><b>Internetadresse</b><div class="trow"><input id="imgUrl" placeholder="https://…/bild.jpg" aria-label="Internetadresse des Bildes" style="flex:1"><button class="primary" id="imgGo">Einfügen</button></div><small id="imgMsg">Adresse des Bildes selbst (Rechtsklick aufs Bild → „Bildadresse kopieren“).</small></div>
+<p class="hint" style="margin:.1rem .2rem">Tipp: Bilder lassen sich auch direkt aufs Blatt ziehen oder mit Strg + V einfügen.</p></div>
 <div class="pop shpop" id="shPop" role="dialog" aria-label="Blatt bearbeiten"></div>
 <div class="pop tplpop" id="pdfPop" role="dialog" aria-label="Als PDF speichern"></div>
 <div class="pop tplpop" id="tplPop" role="dialog" aria-label="Vorlage"><button id="tplSave"><b>Als Vorlage speichern …</b><small>Alle Blätter, Fenster, Texte, Timer, PDFs mit Anmerkungen und Zeichnungen in einer .stunde-Datei</small></button><button id="tplOpen"><b>Vorlage öffnen …</b><small>Eine .stunde-Datei laden – ersetzt die aktuelle Stunde. Datei kann auch aufs Blatt gezogen werden.</small></button></div>
@@ -489,6 +495,7 @@ const I={
   stop:ic('<rect x="6" y="6" width="12" height="12" rx="1.5"/>'),
   undo:ic('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),
   link:ic('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>'),
+  img:ic('<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 8.5"/>'),
   pin:ic('<path d="M9 3.5h6l-1 5.5 3.5 3.5v1.5h-11V12.5L10 9z"/><path d="M12 14v6.5"/>'),
   ext:ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
 };
@@ -529,7 +536,7 @@ const T={
   qr:{t:'QR-Code',c:'var(--lo-r)',one:1,d:[2,67,18,30],
     html:()=>`<div class="trow qin"><input id="qrIn" style="flex:1" placeholder="Link oder Text …" aria-label="Link oder Text für QR-Code"><button class="icon primary" id="qrGo" title="Groß zeigen" aria-label="Groß zeigen">⤢</button></div><div class="qrprev" id="qrPrev" title="Klicken zum Vergrößern"></div>`,init:initQr},
 };
-const DOCK=['plan','timer','sw','ziel','hinweis','text','ampel','wf','buzz','qr','pdf','video'];
+const DOCK=['plan','timer','sw','ziel','hinweis','text','ampel','wf','buzz','qr','pdf','video','img'];
 
 /* ---------- Blatt & Fenster ---------- */
 const board=$('board');
@@ -571,7 +578,7 @@ $('dock').innerHTML=`<div class="modesw" role="group" aria-label="Modus"><button
 <button class="cbtn" id="dColBtn" title="Farbe wählen"><i></i><span>Farbe</span></button>
     <span class="sep"></span><button class="szbtn" id="dSize" title="Strichstärke"><svg viewBox="0 0 44 24" aria-hidden="true"><path id="dSizeP" d="M5 15C14 4 28 21 39 9" fill="none" stroke-linecap="round"/></svg><span>Stärke</span></button>
     <span class="sep"></span><button id="dUndo" style="--c:var(--fg)" title="Rückgängig (Strg+Z)">${I.undo}<span>Rückgängig</span></button><button id="dInkClr" style="--c:var(--bad)" title="Ganze Zeichnung löschen">${I.clear}<span>Löschen</span></button></div>`;
-$('dTools').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;if(b.dataset.add==='pdf'){$('fileIn').click();return;}addW(b.dataset.add);};
+$('dTools').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;if(b.dataset.add==='pdf'){$('fileIn').click();return;}if(b.dataset.add==='img'){openImgPop(b);return;}addW(b.dataset.add);};
 $('dClr').onclick=()=>{const L=S.W.filter(w=>!w.pin&&w.sh===S.cur);if(!L.length||!confirm('Alle Fenster von diesem Blatt entfernen?\nTexte, PDFs und Bilder in den Fenstern gehen dabei verloren. Angeheftete Fenster bleiben.'))return;L.forEach(w=>removeW(w.id));};
 
 /* Hintergrund */
@@ -1203,15 +1210,35 @@ function initPdf(el,r){const v=el.querySelector('.pdfv'),pg=el.querySelector('.p
     try{const a=await IDB.get('kv','ann:'+r.fid);if(a&&typeof a==='object')ANN[r.fid]=a;}catch(e){}
     const lib=await loadPdfLib();const doc=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;PDFS.set(r.id,{doc});render();}
     catch(e){console.warn(e);msg('Die PDF konnte nicht geöffnet werden.');}})();}
-function initImg(el,r){const v=el.querySelector('.imgv');
+function fitImg(el,r,im){if(!r.auto||!im.naturalWidth)return;delete r.auto;const v=el.querySelector('.imgv'),bw=board.clientWidth,bh=board.clientHeight,ih=v.clientHeight,extra=el.clientHeight-ih;
+  let h=Math.min(ih,im.naturalHeight),w=h*im.naturalWidth/im.naturalHeight;if(w>bw*.9){w=bw*.9;h=w*im.naturalHeight/im.naturalWidth;}
+  const cx=r.x+r.w/2;r.w=+clamp((w+2)/bw*100,10,100).toFixed(2);r.h=+clamp((h+extra)/bh*100,10,100).toFixed(2);r.x=+clamp(cx-r.w/2,0,100-r.w).toFixed(2);r.y=+clamp(r.y,0,100-r.h).toFixed(2);place(el,r);save();}
+function initImg(el,r){const v=el.querySelector('.imgv');new MutationObserver(()=>{const im=v.querySelector('img');if(im)im.addEventListener('load',()=>fitImg(el,r,im),{once:true});}).observe(v,{childList:true});
+  if(!r.fid){v.innerHTML=`<img src="${esc(r.url||'')}" alt="${esc(r.name||'Bild')}" referrerpolicy="no-referrer">`;v.querySelector('img').onerror=()=>{v.innerHTML='<p class="pdfmsg">Das Bild konnte nicht geladen werden (keine Internetverbindung oder Adresse ungültig).</p>';};return;}
   IDB.get('files',r.fid).then(b=>{if(!b){v.innerHTML='<p class="pdfmsg">Das Bild ist auf diesem Gerät nicht gespeichert.</p>';return;}
     v.innerHTML=`<img src="${URL.createObjectURL(b)}" alt="${esc(r.name||'Bild')}">`;}).catch(()=>{});}
 async function addFiles(files,pos){let i=0;
   const tp=files.find(f=>/\.stunde$/i.test(f.name));if(tp){openTpl(tp);return;}
   for(const f of files){const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name),isImg=/^image\//.test(f.type);if(!isPdf&&!isImg)continue;
     const fid='f'+nid();try{await IDB.put('files',fid,f);}catch(e){alert('Die Datei konnte nicht gespeichert werden (Speicher voll?).');continue;}
-    addW(isPdf?'pdf':'img',{fid,name:f.name.replace(/\.[^.]+$/,''),page:1,...(isPdf?{auto:1}:{})},pos?[pos[0]+i*3,pos[1]+i*3]:null);i++;}
+    addW(isPdf?'pdf':'img',{fid,name:f.name.replace(/\.[^.]+$/,''),page:1,auto:1},pos?[pos[0]+i*3,pos[1]+i*3]:null);i++;}
   if(!i&&files.length)alert('Bitte eine PDF-Datei oder ein Bild verwenden.');}
+function openImgPop(btn){const p=$('imgPop');if(p.classList.contains('on')){p.classList.remove('on');return;}$('imgMsg').style.color='';popAbove(p,btn);$('imgUrl').focus();}
+$('imgFile').onclick=()=>{$('imgPop').classList.remove('on');$('imgIn').click();};
+$('imgIn').onchange=e=>{addFiles([...e.target.files]);e.target.value='';};
+async function addImgUrl(){const u=$('imgUrl').value.trim(),m=$('imgMsg');
+  if(!/^(https?:\/\/|data:image\/)/i.test(u)){m.textContent='Bitte eine Adresse mit https:// eingeben.';m.style.color='var(--bad)';return;}
+  const name=decodeURIComponent((u.split(/[?#]/)[0].split('/').pop()||'Bild')).replace(/\.[^.]+$/,'').slice(0,60)||'Bild';
+  m.textContent='Bild wird geladen …';m.style.color='';
+  /* Wenn möglich herunterladen und lokal speichern (offline, Vorlage, PDF-Export); sonst nur verlinken */
+  try{const res=await fetch(u);const b=await res.blob();if(!res.ok||!/^image\//.test(b.type))throw 0;const fid='f'+nid();await IDB.put('files',fid,b);addW('img',{fid,name,auto:1});}
+  catch(e){const ok=await new Promise(res=>{const i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>res(1);i.onerror=()=>res(0);i.src=u;});
+    if(!ok){m.textContent='Unter dieser Adresse wurde kein Bild gefunden.';m.style.color='var(--bad)';return;}addW('img',{url:u,name,auto:1});}
+  $('imgUrl').value='';m.textContent='Adresse des Bildes selbst (Rechtsklick aufs Bild → „Bildadresse kopieren“).';$('imgPop').classList.remove('on');}
+$('imgGo').onclick=addImgUrl;$('imgUrl').addEventListener('keydown',e=>{if(e.key==='Enter')addImgUrl();});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#imgPop,[data-add=img]'))$('imgPop').classList.remove('on');});
+/* Bild aus der Zwischenablage (Strg + V) */
+document.addEventListener('paste',e=>{const t=e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;const f=[...(e.clipboardData&&e.clipboardData.files||[])].filter(x=>/^image\//.test(x.type));if(f.length){e.preventDefault();addFiles(f.map((x,i)=>x.name&&x.name!=='image.png'?x:new File([x],'Eingefügtes Bild'+(i?' '+(i+1):'')+'.png',{type:x.type})));}});
 $('fileIn').onchange=e=>{addFiles([...e.target.files]);e.target.value='';};
 const hasFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
 window.addEventListener('dragover',e=>{if(hasFiles(e))e.preventDefault();});
@@ -1289,7 +1316,7 @@ async function snapBoard(){const tmp=[];
   board.querySelectorAll('.w[data-type=video]').forEach(w=>{const r=recOf(w.dataset.id),y=ytParse(r&&r.url);if(!y)return;
     const d=document.createElement('div');d.className='vph';d.innerHTML=`<b>▶ YouTube-Video</b><span>youtube.com/watch?v=${y.id}</span>`;w.querySelector('.vid').appendChild(d);tmp.push(d);});
   document.body.classList.add('snap');
-  try{const opt={quality:.92,pixelRatio:2,backgroundColor:'#ffffff',
+  try{const opt={quality:.92,pixelRatio:2,backgroundColor:'#ffffff',imagePlaceholder:'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==',
       filter:n=>!(n.tagName==='IFRAME'||(n.classList&&(n.classList.contains('wrs')||n.classList.contains('wctl')||n.classList.contains('bhint'))))};
     await htmlToImage.toJpeg(board,opt);/* erster Durchlauf lädt Bilder (v. a. Safari) */
     return await htmlToImage.toJpeg(board,opt);}
