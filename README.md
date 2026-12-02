@@ -10,6 +10,8 @@ Tafelbildschirm für den Unterricht an der Louis-Lepoix-Schule. Läuft im Browse
 
 **Zeichnen:** Mit dem Schalter links in der Leiste wechselt man zwischen „Bedienen“ und „Zeichnen“ (Taste Z). Zur Auswahl stehen Stift, Textmarker, Linie, Pfeil, Rechteck, Kreis, Oval und Radierer (Linien und Pfeile lassen sich am blauen Punkt in der Mitte zu einer Kurve biegen; Formen antippen, um sie zu verschieben, an den eckigen Griffen zu vergrößern oder Farbe und Stärke zu ändern; Entf löscht die ausgewählte Form), verschiedene Farben, eine stufenlose Strichstärke (Farbe und Stärke merkt sich jedes Werkzeug einzeln) sowie Rückgängig. Fast gerade Textmarker-Striche werden automatisch begradigt. Mit dem Apple Pencil zeichnet nur der Stift, die aufgelegte Hand wird ignoriert.
 
+**Anmerkungen im PDF:** Im Zeichenmodus landet alles, was auf einer PDF-Seite gezeichnet wird, auf genau dieser Seite. Die Anmerkungen bleiben beim Blättern und Zoomen an ihrer Stelle, werden lokal mit der PDF gespeichert und beim PDF-Export auf die passenden Seiten übernommen (als Vektorgrafik). Blättern geht auch im Zeichenmodus über ‹ ›, scrollen mit dem Mausrad.
+
 **Als PDF speichern:** Der Knopf „⤓ Als PDF“ oben rechts erzeugt eine PDF der Stunde. Seite 1 zeigt das Tafelbild, danach folgen Checkliste, Texte und Links als gut lesbarer Text, am Ende alle hochgeladenen PDFs vollständig. In Chrome und Edge lassen sich Name und Speicherort direkt wählen, in anderen Browsern wird die Datei heruntergeladen.
 
 **Hintergrund:** Weiß, Punkte, Kariert oder Liniert.
