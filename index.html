@@ -395,6 +395,22 @@ dialog::backdrop{background:rgb(20 24 30/.5)}
 #pdfPop .pxgo{flex-direction:row;justify-content:center;font-size:.95rem;padding:.55em;margin-top:.3rem;align-items:center}
 .tplpop small{color:var(--muted);font-size:.78rem;font-weight:400}
 .w.off{display:none!important}
+body.placing #board{cursor:text}
+.dock button[aria-pressed=true][data-add]{background:var(--accent-soft)}
+/* Kleines Textfeld: durchsichtig, Leiste erscheint darüber beim Darüberfahren */
+.w[data-type=tf]{background:transparent;border:1.5px dashed transparent;box-shadow:none;overflow:visible;min-width:60px;min-height:34px}
+.w[data-type=tf]::before{display:none}
+.w[data-type=tf]:hover,.w[data-type=tf].act,.w[data-type=tf]:focus-within{border-color:#b9c0c9}
+.w[data-type=tf] .wbar{position:absolute;left:-1px;bottom:100%;padding:.15rem .2rem .15rem .4rem;background:var(--panel);border:1px solid var(--line);border-radius:.6rem .6rem 0 0;opacity:0;pointer-events:none;transition:opacity .15s;min-width:9.5rem}
+.w[data-type=tf]:hover .wbar,.w[data-type=tf].act .wbar,.w[data-type=tf]:focus-within .wbar{opacity:1;pointer-events:auto}
+.w[data-type=tf] .wbar .wtitle,.w[data-type=tf] .wbar .dot{display:none}
+.w[data-type=tf] .wctl{position:static;opacity:1;background:transparent}
+.w[data-type=tf] .wctl .mx{display:none}
+.w[data-type=tf] .wb{padding:.15rem .35rem;overflow:hidden}
+.w[data-type=tf] .note{font-size:calc(1.45rem * var(--fs,1));line-height:1.25}
+.w[data-type=tf] .wrs{opacity:0}.w[data-type=tf]:hover .wrs,.w[data-type=tf].act .wrs{opacity:1}
+body.snap .w[data-type=tf]{border-color:transparent}
+body.snap .w[data-type=tf] .note::placeholder{color:transparent}
 .wpin{display:none!important}
 body.multi .wpin,.w.pin .wpin{display:inline-flex!important}
 .wpin[aria-pressed=true]{color:var(--accent)!important}
@@ -547,6 +563,7 @@ const T={
   ziel:{t:'Lernziel',c:'var(--lo-g)',text:1,ph:'Am Ende der Stunde kann ich …',d:[70,4,28,28]},
   hinweis:{t:'Hinweise',c:'var(--lo-r)',text:1,ph:'Hausaufgaben, Material, Termine …',d:[70,35,28,28]},
   text:{t:'Text',c:'var(--lo-b)',text:1,ph:'Text eingeben …',d:[36,30,28,26]},
+  tf:{t:'Textfeld',c:'var(--lo-b)',text:1,ph:'Text …',d:[40,40,20,9]},
   ampel:{t:'Ampel',c:'var(--lo-r)',one:1,d:[27,65,11,32],
     html:()=>`<div class="ampw"><svg class="amp" id="amp" viewBox="0 0 40 100" role="group" aria-label="Ampel"></svg><div class="amplbl" id="ampLbl"></div></div>`,init:initAmpel},
   wf:{t:'Arbeitsform',c:'var(--lo-g)',one:1,d:[39,65,16,32],html:()=>`<div class="wf" id="wf" role="group" aria-label="Arbeitsform"></div>`,init:initWf},
@@ -566,10 +583,15 @@ function mount(r){const t=T[r.type];if(!t)return;const el=document.createElement
   el.innerHTML=`<div class="wbar"><span class="grip" aria-hidden="true">⋮⋮</span>${head}<span class="sp"></span><span class="wctl">${t.text||r.type==='plan'?'<button class="icon ghost wfont" data-act="font" title="Schrift, Größe und Farbe" aria-label="Schrift wählen">Aa</button>':''}${t.ctl?t.ctl(r):''}<button class="icon ghost wpin" data-act="pin" aria-pressed="${!!r.pin}" title="Auf allen Blättern zeigen" aria-label="Auf allen Blättern zeigen">${I.pin}</button>${MXB}<button class="icon ghost wx" title="Schließen" aria-label="Schließen">✕</button></span></div><div class="wb${t.flush?' flush':''}">${body}</div><div class="wrs" title="Größe ändern"></div>`;
   place(el,r);el.classList.toggle('off',!onSheet(r));el.classList.toggle('pin',!!r.pin);board.insertBefore(el,$('ink'));
   const wt=el.querySelector('.wtitle');if(wt)wt.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();wt.blur();}});
+  if(r.type==='tf')el.querySelector('.note').addEventListener('input',()=>tfGrow(el,r));
+  if(r.type==='tf')el.querySelector('.note').addEventListener('blur',()=>setTimeout(()=>{if(recOf(r.id)&&!(r.text||'').trim()&&!el.contains(document.activeElement)&&!(fontTarget&&fontTarget.r===r&&$('fontPop').classList.contains('on')))removeW(r.id);},250));
   if(t.text){el.querySelector('.note').addEventListener('input',e=>{r.text=e.target.value;save();});el.querySelector('.wtitle').addEventListener('input',e=>{r.title=e.target.value;save();});}
   else t.init(el,r);
   if(t.edit)el.querySelector('.wtitle').addEventListener('input',e=>{r.title=e.target.value;save();});
   applyFont(el,r);if(r.type!=='pdf'&&r.type!=='img')initWann(el,r);}
+/* Textfeld wächst in der Höhe mit dem Text */
+function tfGrow(el,r){const ta=el.querySelector('.note');if(!ta)return;const need=ta.scrollHeight-ta.clientHeight;if(need<=1)return;
+  const B=board.clientHeight;r.h=+clamp(r.h+(need+4)/B*100,0,100-r.y).toFixed(2);place(el,r);save();}
 function front(id){const r=recOf(id);if(!r)return;let mx=Math.max(0,...S.W.map(w=>w.z||0));
   if(mx>3000){[...S.W].sort((a,b)=>(a.z||0)-(b.z||0)).forEach((w,i)=>{w.z=i+1;const e=elOf(w.id);e&&place(e,w);});mx=S.W.length;}
   if((r.z||0)<mx||S.W.filter(w=>w.z===mx).length>1){r.z=mx+1;place(elOf(id),r);save();}}
@@ -595,7 +617,14 @@ $('dock').innerHTML=`<div class="modesw" role="group" aria-label="Modus"><button
 <button class="cbtn" id="dColBtn" title="Farbe wählen"><i></i><span>Farbe</span></button>
     <span class="sep"></span><button class="szbtn" id="dSize" title="Strichstärke"><svg viewBox="0 0 44 24" aria-hidden="true"><path id="dSizeP" d="M5 15C14 4 28 21 39 9" fill="none" stroke-linecap="round"/></svg><span>Stärke</span></button>
     <span class="sep"></span><button id="dUndo" style="--c:var(--fg)" title="Rückgängig (Strg+Z)">${I.undo}<span>Rückgängig</span></button><button id="dInkClr" style="--c:var(--bad)" title="Ganze Zeichnung löschen">${I.clear}<span>Löschen</span></button></div>`;
-$('dTools').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;if(b.dataset.add==='pdf'){$('fileIn').click();return;}if(b.dataset.add==='img'){openImgPop(b);return;}addW(b.dataset.add);};
+$('dTools').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;if(b.dataset.add==='pdf'){$('fileIn').click();return;}if(b.dataset.add==='img'){openImgPop(b);return;}if(b.dataset.add==='text'){setPlacing(!document.body.classList.contains('placing'));return;}addW(b.dataset.add);};
+/* Textfeld platzieren: „Text“ antippen, dann auf das Blatt klicken */
+function setPlacing(on){document.body.classList.toggle('placing',on);const b=$('dock').querySelector('[data-add=text]');if(b)b.setAttribute('aria-pressed',on);}
+board.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('placing')||document.body.classList.contains('drawing'))return;
+  if(e.target.closest('.wbar,.wrs,button,input,textarea'))return;e.preventDefault();e.stopPropagation();setPlacing(false);
+  const B=board.getBoundingClientRect(),x=(e.clientX-B.left)/B.width*100,y=(e.clientY-B.top)/B.height*100,w=Math.max(12,240/B.width*100),h=Math.max(5,58/B.height*100);
+  const r=addW('tf',{},null);Object.assign(r,{x:+clamp(x-.6,0,100-w).toFixed(2),y:+clamp(y-h/2,0,100-h).toFixed(2),w:+w.toFixed(2),h:+h.toFixed(2)});place(elOf(r.id),r);save();
+  setTimeout(()=>{const t=elOf(r.id).querySelector('.note');t&&t.focus();},0);},true);
 $('dClr').onclick=()=>{const L=S.W.filter(w=>!w.pin&&w.sh===S.cur);if(!L.length||!confirm('Alle Fenster von diesem Blatt entfernen?\nTexte, PDFs und Bilder in den Fenstern gehen dabei verloren. Angeheftete Fenster bleiben.'))return;L.forEach(w=>removeW(w.id));};
 
 /* Hintergrund */
@@ -638,7 +667,7 @@ $('veil').onclick=unmax;
 /* ---------- Schriften für Text-Fenster und Checkliste ---------- */
 const FONTS=[['std','Standard','var(--f)',1],['druck','Druckschrift','"Atkinson Hyperlegible",var(--f)',1],['schule','Schulschrift','Andika,var(--f)',1],
   ['hand','Handschrift','Caveat,cursive',1.3],['serif','Serifenschrift','Merriweather,Georgia,serif',.92],['mono','Schreibmaschine','"Courier Prime","Courier New",monospace',1]];
-const FSIZES=[['s','klein',.8],['m','mittel',1],['l','groß',1.3],['xl','sehr groß',1.7]];
+const FSIZES=[['s','klein',.8],['m','mittel',1],['l','groß',1.3],['xl','sehr groß',1.7],['xxl','riesig',2.4]];
 const TCOLS=['#24272d','#E24B4A','#EF9F27','#639922','#378ADD','#8b6fc9'];
 function applyFont(el,r){const tgt=el.querySelector('.note')||el.querySelector('.plan');if(!tgt)return;
   const f=FONTS.find(x=>x[0]===r.font)||FONTS[0],z=FSIZES.find(x=>x[0]===r.fsz)||FSIZES[1];
@@ -647,7 +676,7 @@ function applyFont(el,r){const tgt=el.querySelector('.note')||el.querySelector('
 let fontTarget=null;
 function renderFontPop(){const t=fontTarget;if(!t)return;const r=t.r;
   $('fontPop').innerHTML=`<div class="fl">${FONTS.map(([k,l,ff,sc])=>`<button data-f="${k}" aria-pressed="${(r.font||'std')===k}" style="font-family:${ff.replace(/"/g,"'")};font-size:${(1.05*sc).toFixed(2)}rem">${l}<small>${k==='std'?'Systemschrift':''}</small></button>`).join('')}</div>
-    <div class="row2"><div class="seg" role="group" aria-label="Schriftgröße">${FSIZES.map(([k,l])=>`<button data-z="${k}" aria-pressed="${(r.fsz||'m')===k}" title="${l}">${{s:'S',m:'M',l:'L',xl:'XL'}[k]}</button>`).join('')}</div><button class="bt" data-b="1" aria-pressed="${!!r.bold}" title="Fett">B</button><button class="bt" data-u="1" aria-pressed="${!!r.ul}" title="Unterstrichen" style="text-decoration:underline">U</button></div>
+    <div class="row2"><div class="seg" role="group" aria-label="Schriftgröße">${FSIZES.map(([k,l])=>`<button data-z="${k}" aria-pressed="${(r.fsz||'m')===k}" title="${l}">${{s:'S',m:'M',l:'L',xl:'XL',xxl:'XXL'}[k]}</button>`).join('')}</div><button class="bt" data-b="1" aria-pressed="${!!r.bold}" title="Fett">B</button><button class="bt" data-u="1" aria-pressed="${!!r.ul}" title="Unterstrichen" style="text-decoration:underline">U</button></div>
     <div class="tc">${TCOLS.map(c=>`<button data-c="${c}" style="--x:${c}" aria-pressed="${(r.col||TCOLS[0])===c}" aria-label="Textfarbe ${c}"></button>`).join('')}</div>`;}
 function openFontPop(btn,el,r){const p=$('fontPop');if(p.classList.contains('on')&&fontTarget&&fontTarget.r===r){p.classList.remove('on');return;}
   fontTarget={el,r};renderFontPop();p.classList.add('on');const b=btn.getBoundingClientRect();
@@ -656,7 +685,7 @@ function openFontPop(btn,el,r){const p=$('fontPop');if(p.classList.contains('on'
 $('fontPop').onclick=e=>{const t=fontTarget;if(!t)return;const r=t.r,b=e.target.closest('button');if(!b)return;
   if(b.dataset.f)r.font=b.dataset.f==='std'?undefined:b.dataset.f;else if(b.dataset.z)r.fsz=b.dataset.z==='m'?undefined:b.dataset.z;
   else if(b.dataset.b)r.bold=!r.bold||undefined;else if(b.dataset.u)r.ul=!r.ul||undefined;else if(b.dataset.c)r.col=b.dataset.c===TCOLS[0]?undefined:b.dataset.c;
-  applyFont(t.el,r);renderFontPop();save();};
+  applyFont(t.el,r);renderFontPop();save();if(r.type==='tf')requestAnimationFrame(()=>tfGrow(t.el,r));};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#fontPop,.wfont'))$('fontPop').classList.remove('on');});
 
 /* ---------- Kopf ---------- */
@@ -1564,6 +1593,7 @@ if('launchQueue' in window)launchQueue.setConsumer(async lp=>{if(!lp.files||!lp.
 
 /* ---------- Tastatur ---------- */
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&document.body.classList.contains('placing')){setPlacing(false);return;}
   if(e.key==='Escape'){if($('ov').classList.contains('on')){closeOv();return;}if(document.body.classList.contains('has-max')){unmax();return;}if(document.body.classList.contains('drawing')){setMode(false);return;}}
   const t=e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||document.querySelector('dialog[open]'))return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&document.body.classList.contains('drawing')){e.preventDefault();inkUndo();return;}
