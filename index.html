@@ -591,7 +591,7 @@ const T={
     ctl:()=>`<button class="icon ghost" data-act="bzstop" title="Alle Töne stoppen" aria-label="Alle Töne stoppen">${I.stop}</button>`,
     html:()=>`<div class="bz"></div>`,init:initBuzz},
   pdf:{t:'PDF',c:'var(--lo-r)',d:[24,2,46,96],flush:1,title:r=>r.name||'PDF',
-    html:()=>`<div class="pdfv"><p class="pdfmsg">PDF wird geladen …</p></div><div class="pdfbar"><button data-p="prev" title="Vorige Seite">‹</button><span class="pg">–</span><button data-p="next" title="Nächste Seite">›</button><span class="sp2"></span><button data-p="out" title="Verkleinern">−</button><input type="range" class="zr" min="0" max="100" step="1" aria-label="Zoom" title="Zoom im Ausschnitt (Strg + Mausrad). Die Größe auf dem Blatt stellst du an der Ecke ein."><button data-p="in" title="Vergrößern">+</button><span class="zl">100 %</span><span class="sp2"></span><button data-p="fit" title="Zoom zurücksetzen: ganze Seite zeigen">Ganze Seite</button></div>`,init:initPdf},
+    html:()=>`<div class="pdfv"><p class="pdfmsg">PDF wird geladen …</p></div><div class="pdfbar"><button data-p="prev" title="Vorige Seite">‹</button><span class="pg">–</span><button data-p="next" title="Nächste Seite">›</button><span class="sp2"></span><button data-p="out" title="Verkleinern">−</button><input type="range" class="zr" min="0" max="100" step="1" aria-label="Zoom" title="Zoom im Ausschnitt (Strg + Mausrad). Die Größe auf dem Blatt stellst du an der Ecke ein."><button data-p="in" title="Vergrößern">+</button><span class="zl">100 %</span><span class="sp2"></span><button data-p="fit" title="Ganze Seite im Rahmen zeigen">Ganze Seite</button><button data-p="width" title="Seite auf die Breite des Rahmens vergrößern">Breite</button></div>`,init:initPdf},
   img:{t:'Bild',c:'var(--lo-o)',d:[30,10,36,50],flush:1,title:r=>r.name||'Bild',html:()=>`<div class="imgv"></div>`,init:initImg},
   video:{t:'Video',c:'var(--lo-g)',d:[30,8,42,52],flush:1,
     ctl:()=>`<button class="icon ghost" data-act="vlink" title="Anderen Link einfügen" aria-label="Anderen Link einfügen">${I.link}</button><button class="icon ghost" data-act="vopen" title="Auf YouTube öffnen" aria-label="Auf YouTube öffnen">${I.ext}</button>`,
@@ -1461,7 +1461,8 @@ const loadPdfLib=()=>pdfLib||(pdfLib=import(new URL('pdfjs/pdf.min.mjs',location
 const ZMAX=4,z2v=z=>Math.round(Math.log(z)/Math.log(ZMAX)*100),v2z=v=>Math.pow(ZMAX,v/100);
 /* Das Fenster hat immer die Form der Seite (Größe über die Ecke). r.zm = Zoom innerhalb dieses Ausschnitts (1 = ganze Seite) */
 function initPdf(el,r){const v=el.querySelector('.pdfv'),pg=el.querySelector('.pg'),zr=el.querySelector('.zr'),zl=el.querySelector('.zl');let task=null,busy=0,zt=0;
-  if(r.zoom!==undefined||r.pz!==undefined||r.auto){delete r.zoom;delete r.pz;delete r.auto;r.zm=1;}
+  if(r.auto){delete r.auto;r.fitNew=1;}
+  if(r.zoom!==undefined||r.pz!==undefined){delete r.zoom;delete r.pz;r.zm=1;}
   if(!(r.zm>=1))r.zm=1;
   const msg=t=>{v.innerHTML=`<p class="pdfmsg">${t}</p>`;};
   const updZ=()=>{zr.value=z2v(r.zm);zl.textContent=Math.round(r.zm*100)+' %';};
@@ -1473,7 +1474,7 @@ function initPdf(el,r){const v=el.querySelector('.pdfv'),pg=el.querySelector('.p
     const cx=r.x+r.w/2;r.w=+(wp/B.width*100).toFixed(3);r.h=+(hp/B.height*100).toFixed(3);r.x=+clamp(cx-r.w/2,0,100-r.w).toFixed(3);r.y=+clamp(r.y,0,100-r.h).toFixed(3);place(el,r);save();return true;};
   const render=async()=>{const d=PDFS.get(r.id);if(!d)return;const my=++busy;const N=d.doc.numPages;r.page=clamp(r.page||1,1,N);pg.textContent=`${r.page} / ${N}`;
     const page=await d.doc.getPage(r.page);const vp1=page.getViewport({scale:1});if(v.clientWidth<20||v.clientHeight<20||my!==busy)return;
-    el._dim=[vp1.width,vp1.height];if(fitFrame(el._dim))return;/* ResizeObserver zeichnet danach neu */
+    el._dim=[vp1.width,vp1.height];if(r.fitNew){if(fitFrame(el._dim))return;/* ResizeObserver zeichnet danach neu */delete r.fitNew;save();}
     updZ();
     const css=base(el._dim)*r.zm,MAXPX=1.6e7;let rs=css*(devicePixelRatio||1);if(vp1.width*vp1.height*rs*rs>MAXPX)rs=Math.sqrt(MAXPX/(vp1.width*vp1.height));/* iPad-Grenze für Leinwände */
     const vp=page.getViewport({scale:rs});
@@ -1498,6 +1499,7 @@ function initPdf(el,r){const v=el.querySelector('.pdfv'),pg=el.querySelector('.p
   el._pdf=a=>{const d=PDFS.get(r.id);if(!d)return;
     if(a==='in'||a==='out'){setZ(r.zm*(a==='in'?1.25:1/1.25));return;}
     if(a==='fit'){setZ(1);v.scrollTop=0;v.scrollLeft=0;return;}
+    if(a==='width'&&el._dim){setZ(v.clientWidth/(el._dim[0]*base(el._dim)));v.scrollTop=0;v.scrollLeft=0;return;}
     if(a==='prev')r.page--;else if(a==='next')r.page++;
     r.page=clamp(r.page,1,d.doc.numPages);save();v.scrollTop=0;render();};
   el.addEventListener('wresize',()=>{clearTimeout(zt);zt=setTimeout(render,30);});
