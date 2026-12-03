@@ -1377,14 +1377,20 @@ $('dInkClr').onclick=()=>{const vis=new Set(S.W.filter(onSheet).map(annKey)),pf=
 const stage=document.createElement('div');stage.id='stage';board.insertBefore(stage,ink);stage.appendChild(ink);
 new ResizeObserver(inkSize).observe(stage);
 const ZL=[1,.85,.7,.55,.4];
-function applyZoom(){const z=curSheet().z||1;board.style.setProperty('--z',z);board.classList.toggle('zoomed',z!==1);$('zLbl').textContent=Math.round(z*100)+' %';
+function applyZoom(){keepInView();const z=curSheet().z||1;board.style.setProperty('--z',z);board.classList.toggle('zoomed',z!==1);$('zLbl').textContent=Math.round(z*100)+' %';
   $('zIn').disabled=z>=1;$('zOut').disabled=z<=ZL[ZL.length-1];}
 /* Beim Zoomwechsel Fenster und Zeichnung des Blatts im Verhältnis skalieren (Ursprung oben links) – die Bühne wird entsprechend größer dargestellt */
 function rescaleSheet(k){if(k===1)return;const R4=v=>Math.round(v*1e4)/1e4;
   S.W.forEach(w=>{if(w.pin||w.sh!==S.cur)return;w.x=R4(w.x*k);w.y=R4(w.y*k);w.w=R4(w.w*k);w.h=R4(w.h*k);const el=elOf(w.id);if(el)place(el,w);});
   INK.forEach(q=>{q.p=q.p.map(a=>[R4(a[0]*k),R4(a[1]*k),a[2]]);if(q.q)q.q=[R4(q.q[0]*k),R4(q.q[1]*k)];if(q.t==='txt'||q.t==='stk')q.f=R4(q.f*k);else if(q.s)q.s=R4(q.s*k);});
   UNDO=[];sel=null;stSel=null;stkShowSel();saveInk();save();}
-function setZoom(nz){const z=curSheet().z||1;if(Math.abs(nz-z)<.001)return;rescaleSheet(nz/z);if(nz===1)delete curSheet().z;else curSheet().z=nz;save();applyZoom();inkSize();}
+/* Fenster, die außerhalb des sichtbaren Bereichs liegen, an den Rand holen */
+function keepInView(){let ch=false;S.W.forEach(w=>{if(!(w.pin||w.sh===S.cur))return;const o=[w.x,w.y,w.w,w.h];
+    w.w=Math.min(w.w,100);w.h=Math.min(w.h,100);w.x=clamp(w.x,0,100-w.w);w.y=clamp(w.y,0,100-w.h);
+    if(o.some((v,i)=>Math.abs(v-[w.x,w.y,w.w,w.h][i])>1e-6)){ch=true;const el=elOf(w.id);if(el)place(el,w);}});if(ch)save();}
+function setZoom(nz){const z=curSheet().z||1;if(Math.abs(nz-z)<.001)return;const k=nz/z;
+  if(k>1&&INK.some(q=>q.p.some(a=>a[0]*k>1.002||a[1]*k>1.002))&&!confirm('Ein Teil der Zeichnung auf dem Blatt liegt nach dem Hineinzoomen außerhalb des sichtbaren Bereichs (er bleibt erhalten und ist beim Herauszoomen wieder da).\nTrotzdem hineinzoomen?'))return;
+  rescaleSheet(k);keepInView();if(nz===1)delete curSheet().z;else curSheet().z=nz;save();applyZoom();inkSize();}
 function stepZoom(d){const z=curSheet().z||1;let i=ZL.findIndex(v=>Math.abs(v-z)<.001);if(i<0)i=0;i=clamp(i+d,0,ZL.length-1);setZoom(ZL[i]);}
 $('zOut').onclick=()=>stepZoom(1);$('zIn').onclick=()=>stepZoom(-1);$('zLbl').onclick=()=>setZoom(1);
 loadInk(S.cur).then(v=>{if(!INK.length||INK===INKS[S.cur]){INK=v;inkBase();inkRender();}});
