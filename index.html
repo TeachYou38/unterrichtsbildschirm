@@ -302,6 +302,8 @@ body.snap .w[data-type=pdf] .wbar,body.snap .pdfbar.fb{display:none!important}
 .vph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;background:#1d2330;color:#fff;font-size:1.2rem;text-align:center;padding:1rem}
 .vph span{font-size:.85rem;opacity:.8}
 body.snap .w{box-shadow:none}
+/* Ergebnissicherung: Werkzeuge ohne Inhalt nicht ins Tafelbild (Video nur als Link) */
+body.snap .w[data-type=timer],body.snap .w[data-type=sw],body.snap .w[data-type=ampel],body.snap .w[data-type=wf],body.snap .w[data-type=buzz],body.snap .w[data-type=video]{display:none!important}
 
 /* Ampel */
 .ampw{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:.3rem}
@@ -1625,8 +1627,10 @@ async function buildPdf(only,O={}){const pdfOnly=O.mode==='pdf';const {PDFDocume
         await Promise.all([...board.querySelectorAll('.w[data-type=pdf]:not(.off)')].map(el=>el._render&&el._render()));
         await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
       p=doc.addPage(L);const top=head(p,multi?shLabel(x,k):'');
+      const vl=S.W.filter(w=>w.type==='video'&&(w.pin||w.sh===x.id)).map(w=>{const v=ytParse(w.url);return v?`https://www.youtube.com/watch?v=${v.id}${v.st?'&t='+v.st+'s':''}`:null;}).filter(Boolean),lh=vl.length?vl.length*14+6:0;
+      vl.forEach((u,i)=>{try{p.drawText(safe(F,'Video: '+u),{x:M,y:M-8+(vl.length-1-i)*14,size:10,font:F,color:hex('#2a74c9')});}catch(e){}});
       try{const jpg=await doc.embedJpg(await (await fetch(await snapBoard())).arrayBuffer());
-        const aw=L[0]-2*M,ah=top-M+8,sc=Math.min(aw/jpg.width,ah/jpg.height),w=jpg.width*sc,h=jpg.height*sc;
+        const aw=L[0]-2*M,ah=top-M+8-lh,sc=Math.min(aw/jpg.width,ah/jpg.height),w=jpg.width*sc,h=jpg.height*sc;
         p.drawImage(jpg,{x:(L[0]-w)/2,y:top-h,width:w,height:h});p.drawRectangle({x:(L[0]-w)/2,y:top-h,width:w,height:h,borderColor:LINE,borderWidth:.8});}
       catch(e){console.warn(e);p.drawText('Das Tafelbild konnte in diesem Browser nicht als Bild erfasst werden.',{x:M,y:top-20,size:11,font:F,color:GREY});}}}
   finally{if(S.cur!==keep)await goSheet(keep,{anim:false,keepUndo:true});}
