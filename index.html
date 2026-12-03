@@ -280,7 +280,9 @@ svg.pie.edit{touch-action:none}
 .w[data-type=pdf]:hover,.w[data-type=pdf].act,.w[data-type=pdf].drag{outline:1.5px dashed #c3c8d0;outline-offset:-1px}
 body.drawing .w[data-type=pdf] .wbar{display:none}
 body.drawing .w[data-type=pdf]{outline:0}
-body.snap .w[data-type=pdf] .pdfbar,body.snap .w[data-type=pdf] .wbar{display:none}
+body.snap .w[data-type=pdf] .wbar,body.snap .pdfbar.fb{display:none!important}
+.pdfbar.fb{position:absolute;transform:translateX(-50%);background:rgb(255 255 255/.96);border:1px solid var(--line);border-radius:999px;box-shadow:0 3px 12px rgb(0 0 0/.12);padding:.2rem .4rem;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.pdfbar.fb.on{opacity:1;pointer-events:auto}
 .w[data-type=pdf] .pwrap{cursor:grab}
 .pdfv.pan .pwrap{cursor:grabbing}
 .pdfbar .zr{width:6.5rem;accent-color:var(--lo-r)}
@@ -632,7 +634,12 @@ function tfFollow(){const B=board.getBoundingClientRect();let ch=false;
     if((+el.style.zIndex||0)<=(+he.style.zIndex||0))front(r.id);
     const ta=el.querySelector('.note');if(ta){const tb=ta.getBoundingClientRect(),cs=getComputedStyle(ta),pl=parseFloat(cs.paddingLeft)||0,pt=parseFloat(cs.paddingTop)||0;
       r.att.fh=+(parseFloat(cs.fontSize)/R.height).toFixed(4);r.att.fw=+((tb.width-2*pl)/R.width).toFixed(4);r.att.tx=+((tb.left+pl-R.left)/R.width).toFixed(4);r.att.ty=+((tb.top+pt-R.top)/R.height).toFixed(4);}}
-  if(ch){clearTimeout(tfSaveT);tfSaveT=setTimeout(save,600);}requestAnimationFrame(tfFollow);}
+  if(ch){clearTimeout(tfSaveT);tfSaveT=setTimeout(save,600);}
+  for(const b of board.querySelectorAll('.pdfbar.fb')){const w=b._w;if(!w||!w.isConnected){b.remove();continue;}
+    if(w.offsetParent===null){b.style.display='none';continue;}b.style.display='';
+    b.classList.toggle('on',w.matches(':hover')||b.matches(':hover')||w.classList.contains('act')||w.classList.contains('max')||w.classList.contains('drag'));
+    const v=w.querySelector('.pdfv').getBoundingClientRect();b.style.left=(v.left+v.width/2-B.left)+'px';b.style.top=(v.bottom-B.top-b.offsetHeight-7)+'px';b.style.zIndex=w.classList.contains('max')?10050:3999;}
+  requestAnimationFrame(tfFollow);}
 requestAnimationFrame(tfFollow);
 function front(id){const r=recOf(id);if(!r)return;let mx=Math.max(0,...S.W.map(w=>w.z||0));
   if(mx>3000){[...S.W].sort((a,b)=>(a.z||0)-(b.z||0)).forEach((w,i)=>{w.z=i+1;const e=elOf(w.id);e&&place(e,w);});mx=S.W.length;}
@@ -1451,7 +1458,9 @@ function initPdf(el,r){const v=el.querySelector('.pdfv'),pg=el.querySelector('.p
     if(a==='fit'||a==='width'){setZ(fitZ(a));v.scrollTop=0;return;}
     if(a==='prev')r.page--;else if(a==='next')r.page++;
     r.page=clamp(r.page,1,d.doc.numPages);save();v.scrollTop=0;render();};
-  el.querySelector('.pdfbar').onclick=e=>{const b=e.target.closest('[data-p]');if(b)el._pdf(b.dataset.p);};
+  const bar=el.querySelector('.pdfbar');bar.onclick=e=>{const b=e.target.closest('[data-p]');if(b)el._pdf(b.dataset.p);};
+  /* Bedienleiste liegt auf eigener Ebene über allen Fenstern (auch über Textfeldern) */
+  bar.classList.add('fb');bar._w=el;board.appendChild(bar);
   zr.addEventListener('input',()=>setZ(v2z(+zr.value)));
   /* Greifhand: Seite mit der Maus im Fenster verschieben */
   let pan=null;
