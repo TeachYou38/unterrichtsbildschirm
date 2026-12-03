@@ -183,8 +183,14 @@ body.has-max #veil{display:block}
 
 /* Timer */
 .tbody{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.4rem 3cqw;align-items:center}
-.tring{height:100%;max-height:100%;max-width:60cqw;aspect-ratio:1;min-height:0}
-@container (aspect-ratio < 1.35){.tbody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;justify-items:center}.tring{max-width:100%}.tinfo{align-items:center;text-align:center}}
+.tring{height:100%;max-height:100%;max-width:52cqw;aspect-ratio:1;min-height:0}
+.w.tround .tbody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);justify-items:center}
+.w.tround .tring{max-width:100%;grid-area:1/1}
+.w.tround .tinfo{grid-area:1/1;align-self:center;justify-self:center;align-items:center;text-align:center;pointer-events:none;max-width:min(58cqw,46cqh);gap:.1rem}
+.w.tround .clock{font-size:clamp(1.6rem,min(17cqw,12.5cqh),16rem)}
+.w.tround .clock.long{font-size:clamp(1.2rem,min(11.5cqw,8.5cqh),11rem)}
+.w.tround .tname{font-size:clamp(.7rem,min(4.2cqw,3.2cqh),2rem);justify-content:center}
+.w.tround .tnext{font-size:clamp(.6rem,min(3cqw,2.3cqh),1.3rem)}
 svg.pie{--gap:#fff;width:100%;height:100%;display:block;user-select:none}
 .pie .lbl{font-weight:700;font-size:21px;fill:#fff;paint-order:stroke;stroke:rgb(0 0 0/.18);stroke-width:2px}
 .pie .lbl2{font-size:18px;font-weight:600;fill:#fff;opacity:.95}
@@ -192,8 +198,8 @@ svg.pie{--gap:#fff;width:100%;height:100%;display:block;user-select:none}
 .tinfo{display:flex;flex-direction:column;gap:.2rem;min-width:0}
 .tname{font-size:clamp(.8rem,min(3.4cqw,4.5cqh),2.4rem);font-weight:700;display:flex;align-items:center;gap:.4em;overflow-wrap:anywhere;line-height:1.1}
 .tname i{flex:none;width:.55em;height:.55em;border-radius:50%;background:var(--c)}
-.clock{font-size:clamp(1.4rem,min(9cqw,13cqh),11rem);font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap}
-.clock.long{font-size:clamp(1.2rem,min(7cqw,10cqh),8rem)}
+.clock{font-size:clamp(1.6rem,min(13cqw,21cqh),16rem);font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.clock.long{font-size:clamp(1.3rem,min(9.5cqw,15cqh),12rem)}
 .clock.soon{color:var(--warn)}.clock.paused{opacity:.45}.clock.done{color:var(--ok)}
 .tnext{font-size:clamp(.7rem,min(2cqw,3cqh),1.4rem);color:var(--muted)}
 .tnext b{color:var(--fg)}
@@ -822,13 +828,13 @@ const fmtShort=s=>{s=Math.round(s);return s%60?fmt(s):(s/60)+' min'};
 const parse=v=>{v=String(v).trim().replace(',','.');if(!v)return null;
   if(v.includes(':')){const [m,x]=v.split(':');const mm=parseInt(m||'0'),xx=parseInt(x||'0');if(isNaN(mm)||isNaN(xx))return null;return mm*60+Math.min(59,xx);}
   const n=parseFloat(v);return isNaN(n)?null:Math.round(n*60)};
-const CX=200,CY=200,RR=186,RI=26;
+const CX=200,CY=200,RR=186;let RI=26;
 const pt=(a,r)=>{const t=(a-90)*Math.PI/180;return [CX+r*Math.cos(t),CY+r*Math.sin(t)]};
 function sector(a0,a1,r0=RI,r1=RR){
   if(a1-a0>=359.999){return `M${CX},${CY-r1}A${r1},${r1} 0 1 1 ${CX},${CY+r1}A${r1},${r1} 0 1 1 ${CX},${CY-r1}Z M${CX},${CY-r0}A${r0},${r0} 0 1 0 ${CX},${CY+r0}A${r0},${r0} 0 1 0 ${CX},${CY-r0}Z`;}
   const L=a1-a0>180?1:0;const [x0,y0]=pt(a0,r1),[x1,y1]=pt(a1,r1),[x2,y2]=pt(a1,r0),[x3,y3]=pt(a0,r0);
   return `M${x0},${y0}A${r1},${r1} 0 ${L} 1 ${x1},${y1}L${x2},${y2}A${r0},${r0} 0 ${L} 0 ${x3},${y3}Z`;}
-function drawPie(svg,phases,opt={}){
+function drawPie(svg,phases,opt={}){RI=opt.ring?124:26;
   const total=phases.reduce((a,p)=>a+p.sec,0)||1;let acc=0,out='';
   out+=`<circle cx="${CX}" cy="${CY}" r="${RR+8}" fill="none" stroke="var(--line)" stroke-width="1.5"/>`;
   const el=opt.elapsed??-1;
@@ -840,10 +846,10 @@ function drawPie(svg,phases,opt={}){
       if(a1-ea>.05)out+=`<path d="${sector(ea,a1)}" fill="${p.color}"/>`;
       out+=`<path d="${sector(a0,a1)}" fill="none" stroke="var(--gap)" stroke-width="5" stroke-linejoin="round"/>`;}
     const span=a1-a0;
-    if(span>=22&&!opt.noLabels){const rr=span>300?RR*.55:RR*.62;const [lx,ly]=span>=359.9?[CX,CY+RR*.5]:pt((a0+a1)/2,rr);
-      const dn=el>=0&&el>=acc+p.sec;const chord=span>=180?RR*1.25:2*rr*Math.sin(span/2*Math.PI/180)*.8;let nm=p.name,fs=Math.min(22,chord/(nm.length*.62));
-      if(fs<11){fs=11;const n=Math.max(3,Math.floor(chord/(11*.62)));if(nm.length>n)nm=nm.slice(0,n-1)+'…';}
-      const f2=Math.min(19,Math.max(11,fs*.9));
+    if(span>=22&&!opt.noLabels){const rr=opt.ring?(RR+RI)/2+3:span>300?RR*.55:RR*.62;const [lx,ly]=span>=359.9?[CX,opt.ring?CY+rr:CY+RR*.5]:pt((a0+a1)/2,rr);
+      const dn=el>=0&&el>=acc+p.sec;const chord=span>=180?RR*1.25:2*rr*Math.sin(span/2*Math.PI/180)*.8;let nm=p.name,fs=Math.min(opt.ring?14:22,chord/(nm.length*.62));
+      if(fs<(opt.ring?10:11)){fs=opt.ring?10:11;const n=Math.max(3,Math.floor(chord/(fs*.62)));if(nm.length>n)nm=nm.slice(0,n-1)+'…';}
+      const f2=Math.min(opt.ring?12:19,Math.max(opt.ring?10:11,fs*.9));
       out+=`<text class="lbl${dn?' dn':''}" x="${lx}" y="${ly-3}" text-anchor="middle" style="font-size:${fs.toFixed(1)}px">${esc(nm)}</text><text class="lbl2${dn?' dn':''}" x="${lx}" y="${ly+f2+1}" text-anchor="middle" style="font-size:${f2.toFixed(1)}px">${fmtShort(p.sec)}</text>`;}
     acc+=p.sec;});
   if(el>=0){const a=Math.min(el,total)/total*360;const [x1,y1]=pt(a,RI);const [x2,y2]=pt(a,RR+8);
@@ -889,7 +895,8 @@ function loop(){cancelAnimationFrame(raf);if(R&&!R.finished&&!R.paused){const p=
   drawT();if(R&&!R.finished&&!R.paused)raf=requestAnimationFrame(loop);}
 function drawT(){if(!$('tClock'))return;const single=S.tm.mode==='single';const P=R?R.P:phases();const idx=R?R.idx:0;const p=P[idx];const e=R?el():0;
   const total=P.reduce((a,x)=>a+x.sec,0);let before=0;for(let k=0;k<idx;k++)before+=P[k].sec;
-  drawPie($('pie'),P,{elapsed:R?(R.finished?total:before+Math.min(e,p.sec)):-1,noLabels:single,handles:!single&&!R});$('pie').classList.toggle('edit',!single&&!R);
+  const tw=$('pie').closest('.w'),wb=tw&&tw.querySelector('.wb'),ring=!!wb&&wb.clientWidth/Math.max(1,wb.clientHeight)<1.35;if(tw)tw.classList.toggle('tround',ring);
+  drawPie($('pie'),P,{ring,elapsed:R?(R.finished?total:before+Math.min(e,p.sec)):-1,noLabels:single,handles:!single&&!R});$('pie').classList.toggle('edit',!single&&!R);
   const rem=R?(R.finished?0:p.sec-e):p.sec;const ck=$('tClock');
   if(R&&R.finished){ck.textContent='Fertig';ck.className='clock done';}
   else if(R&&R.waiting){ck.textContent='+'+fmt(e-p.sec);ck.className='clock num over';}
@@ -932,7 +939,7 @@ function tplSave(name){name=(name||'').trim()||S.topic.trim()||'Eigene Vorlage';
   const t={name,auto:S.tm.auto,phases:S.tm.phases.map(p=>({...p,id:p.id||nid()}))};const i=own.findIndex(x=>x.name===name);
   if(i>=0){if(!confirm(`Vorlage „${name}“ überschreiben?`))return false;own[i]=t;}else own.push(t);
   try{localStorage.setItem(STT,JSON.stringify(own));}catch(e){}return true;}
-function initTimer(el){
+function initTimer(el){new ResizeObserver(()=>drawT()).observe(el.querySelector('.wb'));
   $('tCfg').onclick=()=>{const on=el.classList.toggle('cfg');$('tCfg').setAttribute('aria-pressed',on);};
   $('tGo').onclick=tGo;$('tReset').onclick=tReset;$('tPlus').onclick=()=>tAdd(1);$('tMinus').onclick=()=>tAdd(-1);$('tSkip').onclick=tNext;
   $('tmSingle').onclick=()=>setTMode('single');$('tmPlan').onclick=()=>setTMode('plan');
